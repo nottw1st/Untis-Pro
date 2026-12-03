@@ -1,0 +1,29 @@
+import { types, type AppData } from './types'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function strings(value: Record<string, unknown>, fields: string[]) {
+  return fields.every(field => typeof value[field] === 'string')
+}
+
+export function parseBackup(text: string): AppData {
+  const data: unknown = JSON.parse(text)
+  if (!isRecord(data) || data.schemaVersion !== 1 || !Array.isArray(data.entries) ||
+      !isRecord(data.teacherNames) || !Object.values(data.teacherNames).every(name => typeof name === 'string') ||
+      !Array.isArray(data.periodTimes)) {
+    throw new Error('Ungültiges Backup')
+  }
+  const fields = ['id', 'date', 'start', 'end', 'period', 'className', 'subject', 'teacherCode', 'teacherName', 'room', 'type']
+  const validEntries = data.entries.every(entry => isRecord(entry) && strings(entry, fields) &&
+    types.some(type => type === entry.type) &&
+    (entry.weekday === undefined || typeof entry.weekday === 'string') &&
+    (entry.intervalWeeks === undefined || entry.intervalWeeks === 1 || entry.intervalWeeks === 2))
+  const validTimes = data.periodTimes.every(period => isRecord(period) && strings(period, ['period', 'start', 'end']))
+  const validAutomatic = data.automaticTeacherCodes === undefined ||
+    (Array.isArray(data.automaticTeacherCodes) && data.automaticTeacherCodes.every(code => typeof code === 'string'))
+  const validImport = data.lastImport === undefined || (isRecord(data.lastImport) && strings(data.lastImport, ['source', 'at']))
+  if (!validEntries || !validTimes || !validAutomatic || !validImport) throw new Error('Ungültige Plandaten')
+  return data as unknown as AppData
+}

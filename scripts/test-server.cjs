@@ -1,0 +1,6 @@
+const http=require('node:http'), fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const root=path.resolve(__dirname,'../dist');
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json','.gz':'application/gzip','.wasm':'application/wasm'};
+const server=http.createServer((req,res)=>{try {const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(file!==root&&!file.startsWith(root+path.sep)){res.writeHead(403).end();return}fs.readFile(file,(error,data)=>{if(error){res.writeHead(404).end('Nicht gefunden');return}res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(data)});}catch{res.writeHead(400).end()}});
+server.listen(4173,'0.0.0.0',()=>{console.log('Computer: http://localhost:4173/');for(const addresses of Object.values(os.networkInterfaces()))for(const a of addresses||[])if(a.family==='IPv4'&&!a.internal)console.log(`Netzwerk: http://${a.address}:4173/`)});
+server.on('error',error=>console.error('Start fehlgeschlagen:',error.message));

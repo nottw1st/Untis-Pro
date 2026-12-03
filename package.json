@@ -1,0 +1,31 @@
+{
+  "name": "schulplan-lokal",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/prepare-ocr.cjs",
+    "dev": "vite",
+    "prebuild": "node scripts/prepare-ocr.cjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tesseract.js-data/deu": "^1.0.0",
+    "@vitejs/plugin-react": "latest",
+    "pdfjs-dist": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "tesseract.js": "latest",
+    "vite": "latest",
+    "vite-plugin-pwa": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vite-pwa/assets-generator": "latest",
+    "typescript": "latest",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
