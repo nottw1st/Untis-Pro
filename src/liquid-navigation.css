@@ -56,6 +56,9 @@
 .app-nav button {
   position: relative;
   z-index: 1;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -63,7 +66,8 @@
   transition: color 140ms ease;
 }
 .app-nav button.active, [data-theme="dark"] .app-nav button.active { color: var(--rail-color); }
-.app-nav button:hover, [data-theme="dark"] .app-nav button:hover { background: transparent; }
+.app-nav button:is(.active, :hover, :active, :focus) { background: transparent; }
+.app-nav button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .app-nav button:not(.active):hover, [data-theme="dark"] .app-nav button:not(.active):hover { color: var(--rail-color); }
 .app-nav button.active, .app-nav[data-dragging="true"] button { cursor: grab; }
 .app-nav[data-dragging="true"] button { cursor: grabbing; }
