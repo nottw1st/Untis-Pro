@@ -2,7 +2,7 @@ import { ChangeEvent, useEffect, useMemo, useState } from 'react'
 import { emptyEntry, type AppData, type EntryType, type PlanEntry, types } from './types'
 import { exportData, loadData, saveData, sampleData } from './storage'
 import { formatMinutes, layoutDay, mergeShared, minutes, timeBounds } from './weekGrid'
-import { roomLabel, roomMatches } from './roomSearch'
+import { indexRoomBookings, listRooms, roomKey, roomLabel, roomMatches, roomStatus, type RoomStatus } from './roomSearch'
 import { parseBackup } from './backup'
 import { buildTeacherDirectory, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
 import brandIcon from './untus-pro.svg?inline'
@@ -39,9 +39,11 @@ const today = () => new Date().toLocaleDateString('sv-SE')
 const timeToNumber = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5))
 const inRange = (entry: PlanEntry, t: string) => timeToNumber(entry.start) <= timeToNumber(t) && timeToNumber(entry.end) > timeToNumber(t)
 const occursOn = (entry: PlanEntry, date: string) => { if (!entry.weekly) return entry.date === date; if (date < entry.date) return false; const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${entry.date}T00:00:00Z`)) / 86400000); return days % (7 * (entry.intervalWeeks || 1)) === 0 }
-const overlaps = (a: PlanEntry, b: PlanEntry) => a.date === b.date && roomMatches(a.room, b.room, true) && a.id !== b.id && timeToNumber(a.start) < timeToNumber(b.end) && timeToNumber(b.start) < timeToNumber(a.end) && a.type !== 'Entfall' && b.type !== 'Entfall' && !(a.teacherCode && b.teacherCode && a.teacherCode.toLowerCase() === b.teacherCode.toLowerCase() && a.subject.toLowerCase() === b.subject.toLowerCase() && a.start===b.start && a.end===b.end)
 const subjectExplanation = (subject:string) => subject.trim().toLowerCase() === 'f-fw spr' ? 'Französisch in der sprachlichen Fachwelt' : subject.trim().toLowerCase() === 'ilv' ? 'Vorbereitung in der 9. Klasse auf das Überspringen der 11. Klasse' : ''
 const cancelled = (entry: PlanEntry, date: string, all: PlanEntry[]) => entry.type !== 'Entfall' && !!entry.className && all.some(x => !x.archived && x.type === 'Entfall' && occursOn(x,date) && normal(x.className) === normal(entry.className) && x.start <= entry.start && x.end >= entry.end && (!x.subject || normal(x.subject) === normal(entry.subject)) && (!x.teacherCode || normal(x.teacherCode) === normal(entry.teacherCode)))
+const activeOn = (entries: PlanEntry[], date: string, clock: string) => entries.filter(entry =>
+  !entry.archived && entry.type !== 'Entfall' && occursOn(entry, date) && inRange(entry, clock) && !cancelled(entry, date, entries)
+).map(entry => ({ ...entry, date }))
 function useClock() { const [now,setNow] = useState(() => new Date()); useEffect(() => { const refresh=()=>setNow(new Date()); const timer=setInterval(refresh, 15000); document.addEventListener('visibilitychange',refresh); window.addEventListener('focus',refresh); return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh)} },[]); return now }
 const localDate = (date: Date) => date.toLocaleDateString('sv-SE')
 function datesInWeek(date: string, days = 5) {
@@ -55,6 +57,34 @@ function datesInWeek(date: string, days = 5) {
 }
 
 function Field({ label, children }: { label: string, children: React.ReactNode }) { return <label className="field"><span>{label}</span>{children}</label> }
+
+type RoomCheck = { room: string; date: string; clock: string }
+const roomStatusLabel: Record<RoomStatus, string> = { frei: 'Frei', besetzt: 'Besetzt', unklar: 'Überschneidung' }
+
+function RoomStatusCard({ room, bookings }: { room: string; bookings: PlanEntry[] }) {
+  const status = roomStatus(bookings)
+  return <>
+    <div className={`room-status ${status}`} role="status"><span>{roomLabel(room)}</span><strong>{status === 'unklar' ? 'Unklar' : roomStatusLabel[status]}</strong></div>
+    {status === 'unklar' && <p className="warning">Datenfehler. Für diesen Raum überschneiden sich Belegungen.</p>}
+    {bookings.length > 0 && <div className="card-list">{mergeShared(bookings).map(entry => <PlanCard key={entry.id} entry={entry} />)}</div>}
+  </>
+}
+
+function RoomOverview({ rooms, active, onOpenRoom }: { rooms: string[]; active: PlanEntry[]; onOpenRoom: (room: string) => void }) {
+  const bookings = indexRoomBookings(active)
+  const groups: Record<RoomStatus, string[]> = { frei: [], besetzt: [], unklar: [] }
+  for (const room of rooms) groups[roomStatus(bookings.get(roomKey(room)) ?? [])].push(room)
+
+  return <section className="room-overview" aria-labelledby="room-overview-heading">
+    <h3 id="room-overview-heading">Räume jetzt</h3>
+    <div className="room-overview-groups">{(['frei', 'besetzt', 'unklar'] as const).filter(status => status !== 'unklar' || groups[status].length > 0).map(status => <details className="overview-activity" key={status}>
+      <summary><span className={`room-indicator ${status}`} aria-hidden="true" />{roomStatusLabel[status]} ({groups[status].length})</summary>
+      {groups[status].length ? <ul className="room-overview-list">{groups[status].map(room => <li key={room}>
+        <button type="button" onClick={() => onOpenRoom(room)}>{roomLabel(room)}</button>
+      </li>)}</ul> : <p className="muted">{status === 'frei' ? 'Kein freier Raum.' : 'Kein belegter Raum.'}</p>}
+    </details>)}</div>
+  </section>
+}
 function EntryEditor({ entry, onChange, onDelete }: { entry: PlanEntry, onChange: (e: PlanEntry) => void, onDelete?: () => void }) {
   const change = (key: keyof PlanEntry, value: string) => onChange({ ...entry, [key]: value })
   return <article className="entry-editor">
@@ -83,6 +113,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('now')
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('backup')
   const [planQuery, setPlanQuery] = useState('')
+  const [roomCheck, setRoomCheck] = useState<RoomCheck | null>(null)
   const openPlan = (query = '') => { setPlanQuery(query); setTab('search') }
   const [notice, setNotice] = useState('')
   const update = (updater: (d: AppData) => AppData) => setData(current => { const next = updater(current); saveData(next); return next })
@@ -93,14 +124,14 @@ export default function App() {
     <header className="topbar">
       <div className="brand"><img className="brand-mark" src={brandIcon} alt="" width="44" height="44" /><h1>Untis <span>Pro</span></h1></div>
       <nav className="app-nav" aria-label="Hauptnavigation">
-        {navigation.map(({ tab: key, label }) => <button type="button" className={tab === key ? 'active' : ''} aria-current={tab === key ? 'page' : undefined} key={key} onClick={() => setTab(key)}><AppIcon kind={key} /><span>{label}</span></button>)}
+        {navigation.map(({ tab: key, label }) => <button type="button" className={tab === key ? 'active' : ''} aria-current={tab === key ? 'page' : undefined} key={key} onClick={() => { if (key === 'room' && tab !== 'room') setRoomCheck(null); setTab(key) }}><AppIcon kind={key} /><span>{label}</span></button>)}
       </nav>
     </header>
     {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
     <main className="content">
-      {tab === 'now' && <Now {...props} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} />}
+      {tab === 'now' && <Now {...props} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} onOpenRoom={check => { setRoomCheck(check); setTab('room') }} />}
       {tab === 'search' && <Search {...props} initialQuery={planQuery} />}
-      {tab === 'room' && <Room {...props} />}
+      {tab === 'room' && <Room {...props} initialCheck={roomCheck} />}
       {tab === 'settings' && <>
         <h2>Einstellungen</h2>
         <div className="search-modes" role="group" aria-label="Einstellungsbereich">
@@ -112,9 +143,10 @@ export default function App() {
   </div>
 }
 
-function Now({ data, onOpenPlan, onOpenBackup }: { data: AppData; onOpenPlan: (query?: string) => void; onOpenBackup: () => void }) {
+function Now({ data, onOpenPlan, onOpenBackup, onOpenRoom }: { data: AppData; onOpenPlan: (query?: string) => void; onOpenBackup: () => void; onOpenRoom: (check: RoomCheck) => void }) {
   const now=useClock(); const date=localDate(now), clock=now.toTimeString().slice(0,5)
-  const active = data.entries.filter(e => !e.archived && occursOn(e, date) && inRange(e, clock) && e.type !== 'Entfall' && !cancelled(e,date,data.entries))
+  const active = activeOn(data.entries, date, clock)
+  const rooms = useMemo(() => listRooms(data.entries), [data.entries])
   const classes = useMemo(() => [...new Set(data.entries.filter(e => !e.archived && e.className).map(e => e.className))].sort((a,b) => a.localeCompare(b,'de',{numeric:true})), [data.entries])
   const [selectedClass, setSelectedClass] = useState(() => localStorage.getItem('schulplan-selected-class') ?? data.entries.find(e => e.id.startsWith('verified-8d-v1-'))?.className ?? '')
   const planClass = classes.includes(selectedClass) ? selectedClass : ''
@@ -144,6 +176,7 @@ function Now({ data, onOpenPlan, onOpenBackup }: { data: AppData; onOpenPlan: (q
         <div className="card-list">{next.length ? next.map(e => <PlanCard key={e.id} entry={e} />) : <Empty text="In den nächsten sieben Tagen ist keine weitere Stunde eingetragen." />}</div>
       </section>
     </div>}
+    {rooms.length > 0 && <RoomOverview rooms={rooms} active={active} onOpenRoom={room => onOpenRoom({ room, date, clock })} />}
     <details className="overview-activity">
       <summary>Aktuelle Termine in der Schule ({active.length})</summary>
       <div className="card-list">{active.length ? active.map(e => <PlanCard key={e.id} entry={{ ...e, date }} />) : <Empty text="Für diesen Zeitpunkt ist keine Belegung eingetragen." />}</div>
@@ -164,13 +197,14 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
     return directory.teachers.filter(teacher => teacherMatches(teacher, query))
   }, [directory, query])
   const candidateIds = useMemo(() => new Set(candidates.map(teacher => teacher.id)), [candidates])
+  const rooms = useMemo(() => listRooms(data.entries), [data.entries])
   const matchingRooms = useMemo(() => {
-    const rooms = data.entries.filter(entry => !entry.archived && roomMatches(entry.room, query)).map(entry => entry.room.trim())
-    return [...new Set(rooms)].sort((a, b) =>
-      Number(roomMatches(b, query, true)) - Number(roomMatches(a, query, true)) ||
-      a.localeCompare(b, 'de', { numeric: true })
+    return rooms.filter(room => roomMatches(room, query)).sort((a, b) =>
+      Number(roomMatches(b, query, true)) - Number(roomMatches(a, query, true))
     ).slice(0, 10)
-  }, [data.entries, query])
+  }, [rooms, query])
+  const exactRoom = matchingRooms.find(room => roomMatches(room, query, true))
+  const searchedRoom = selection?.kind === 'room' ? selection.value : !selection ? exactRoom : undefined
   const matchingClasses = useMemo(() => {
     if (!needle) return []
     const names = data.entries.filter(entry => !entry.archived && normal(entry.className).includes(needle)).map(entry => entry.className)
@@ -185,11 +219,13 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
   const selectPlan = (kind: 'room' | 'class', value: string) => {
     setSelection({ kind, value })
     setQuery(value)
-    if (mode === 'now') setDate(currentDate)
-    setMode('week')
+    if (kind === 'class') {
+      if (mode === 'now') setDate(currentDate)
+      setMode('week')
+    }
   }
   const matches = (entry: PlanEntry) => {
-    if (selection?.kind === 'room') return roomMatches(entry.room, selection.value, true)
+    if (searchedRoom) return roomMatches(entry.room, searchedRoom, true)
     if (selection?.kind === 'class') return normal(entry.className) === normal(selection.value)
     const teacherId = directory.entryTeacherId(entry)
     if (selection?.kind === 'teacher') return teacherId === selection.teacher.id
@@ -198,7 +234,9 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
   }
   const entriesOn = (day:string) => data.entries.filter(e=>!e.archived && occursOn(e,day) && !cancelled(e,day,data.entries) && matches(e)).map(e=>({...e,date:day})).sort((a,b)=>a.start.localeCompare(b.start))
   const results = (entries:PlanEntry[], empty:string) => <div className="card-list">{entries.length ? entries.map(e=><PlanCard key={`${e.id}-${e.date}`} entry={e}/>) : <Empty text={empty}/>}</div>
-  const active = mode==='now' ? entriesOn(currentDate).filter(e=>e.type!=='Entfall' && inRange(e,clock)) : []
+  const active = mode==='now' ? activeOn(data.entries, currentDate, clock).filter(matches).sort((a,b)=>a.start.localeCompare(b.start)) : []
+  const timed = mode==='time' && time ? activeOn(data.entries, date, time).filter(matches).sort((a,b)=>a.start.localeCompare(b.start)) : []
+  const fullDay = mode==='day' ? entriesOn(date) : []
   const upcoming = mode==='now' ? Array.from({length:15},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()+i);const day=localDate(d);return entriesOn(day).filter(e=>e.type!=='Entfall' && (i>0 || e.start>clock))}).flat().sort((a,b)=>`${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`)) : []
   const next = upcoming.length ? upcoming.filter(e=>e.date===upcoming[0].date && e.start===upcoming[0].start) : []
   const weekDates = datesInWeek(date)
@@ -208,7 +246,6 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
       onChange={event => { setQuery(event.target.value); setSelection(null) }}
       onKeyDown={event => {
         if (event.key !== 'Enter' || event.nativeEvent.isComposing || selection) return
-        const exactRoom = matchingRooms.find(value => roomMatches(value, query, true))
         if (exactRoom) selectPlan('room', exactRoom)
         else if (matchingRooms.length === 1 && !candidates.length && !matchingClasses.length) selectPlan('room', matchingRooms[0])
       }}
@@ -225,10 +262,10 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
     {selection && <div className="manage-actions"><button className="text-button" onClick={() => { setSelection(null); setQuery('') }}>Auswahl aufheben</button></div>}
     <div className="search-modes" role="group" aria-label="Suchzeitraum">{([['now','Jetzt'],['day','Ganzer Tag'],['time','Datum und Uhrzeit'],['week','Wochenplan']] as const).map(([key,label])=><button key={key} className={mode===key?'primary':''} aria-pressed={mode===key} onClick={()=>setMode(key)}>{label}</button>)}</div>
     {mode!=='now' && <div className="search-date"><Field label={mode==='week'?'Datum innerhalb der Woche':'Datum'}><input type="date" value={date} onChange={e=>setDate(e.target.value || today())} /></Field>{mode==='time' && <Field label="Uhrzeit"><input type="time" value={time} onChange={e=>setTime(e.target.value)} /></Field>}</div>}
-    <p className="muted">Laut eingetragenem Plan; fehlende Daten bleiben leer. Mit * markierte Namen wurden anhand des Nachnamenanfangs automatisch zugeordnet. {mode==='now' && `Gerätezeit: ${clock} Uhr.`}</p>
-    {mode==='now' && <><h3>Jetzt</h3>{results(active,'Für diesen Zeitpunkt ist kein passender Termin eingetragen.')}<h3>Als Nächstes</h3>{results(next,'In den nächsten 14 Tagen ist kein weiterer Termin eingetragen.')}</>}
-    {mode==='day' && <><h3>Ganzer Tag · {date}</h3>{results(entriesOn(date),'Für dieses Datum ist kein passender Termin eingetragen.')}</>}
-    {mode==='time' && <><h3>Am {date} um {time} Uhr</h3>{results(time ? entriesOn(date).filter(e=>inRange(e,time)):[],'Für diesen Zeitpunkt ist kein passender Termin eingetragen.')}</>}
+    <p className="muted">Laut eingetragenem Plan. {!searchedRoom && 'Mit * markierte Namen wurden anhand des Nachnamenanfangs automatisch zugeordnet.'} {mode==='now' && `Gerätezeit: ${clock} Uhr.`}</p>
+    {mode==='now' && <><h3>Jetzt</h3>{searchedRoom ? <RoomStatusCard room={searchedRoom} bookings={active} /> : results(active,'Für diesen Zeitpunkt ist kein passender Termin eingetragen.')}{(!searchedRoom || next.length > 0) && <><h3>Als Nächstes</h3>{results(next,'In den nächsten 14 Tagen ist kein weiterer Termin eingetragen.')}</>}</>}
+    {mode==='day' && <><h3>Ganzer Tag · {date}</h3>{searchedRoom && fullDay.every(entry => entry.type === 'Entfall') ? <RoomStatusCard room={searchedRoom} bookings={[]} /> : results(fullDay,'Für dieses Datum ist kein passender Termin eingetragen.')}</>}
+    {mode==='time' && time && <><h3>Am {date} um {time} Uhr</h3>{searchedRoom ? <RoomStatusCard room={searchedRoom} bookings={timed} /> : results(timed,'Für diesen Zeitpunkt ist kein passender Termin eingetragen.')}</>}
     {mode==='week' && <><h3>Wochenplan {selection ? `· ${selection.kind === 'teacher' ? selection.teacher.name || selection.teacher.code : selection.kind === 'room' ? roomLabel(selection.value) : selection.value}` : ''}</h3><p className="muted">Leere Felder bedeuten: Es liegen keine passenden Plandaten vor.</p>{needle ? <WeekGrid dates={weekDates} results={weekDates.map(entriesOn)} allEntries={data.entries} periodTimes={data.periodTimes}/> : <Empty text="Suche nach einer Lehrkraft, Klasse oder einem Raum, um den Wochenplan zu sehen."/>}<details className="abbreviation-help"><summary>Fachkürzel erklärt</summary><p><strong>SOL</strong> · Selbstorganisiertes Lernen<br/><strong>FW</strong> · Fachwelt, eine Etage für bestimmte Fächer<br/><strong>Spr</strong> · sprachliche Fachwelt; z. B. F-FW Spr: Französisch in der sprachlichen Fachwelt<br/><strong>ILV</strong> · Vorbereitung in der 9. Klasse auf das Überspringen der 11. Klasse<br/><strong>Smd / Swd</strong> · Sport männlich / weiblich<br/><strong>OGTS</strong> · Offene Ganztagsschule</p></details></>}
   </>
 }
@@ -252,30 +289,22 @@ function WeekGrid({dates,results,allEntries,periodTimes}:{dates:string[],results
   </div>{visibleSelected && <div className="schedule-details"><div className="entry-actions"><strong>Termindetails</strong><button className="text-button" onClick={()=>setSelected(null)}>Schließen</button></div><PlanCard entry={visibleSelected}/></div>}</div>
 }
 
-function Room({ data }: { data: AppData }) {
-  const rooms = [...new Set(data.entries.filter(e => !e.archived).map(e => e.room.trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'de', { numeric: true }))
-  const [room, setRoom] = useState('')
-  const [date, setDate] = useState(today())
-  const [clock, setClock] = useState(() => new Date().toTimeString().slice(0,5))
-  const [complete, setComplete] = useState(false)
-  const current = data.entries.filter(e => !e.archived && occursOn(e, date) && roomMatches(e.room, room, true) && e.type !== 'Entfall' && inRange(e, clock) && !cancelled(e,date,data.entries)).map(e => ({...e, date}))
-  const conflict = current.some((e, i) => current.slice(i + 1).some(other => overlaps(e, other)))
+function Room({ data, initialCheck }: { data: AppData; initialCheck: RoomCheck | null }) {
+  const rooms = useMemo(() => listRooms(data.entries), [data.entries])
+  const [room, setRoom] = useState(initialCheck?.room ?? '')
+  const [date, setDate] = useState(initialCheck?.date ?? today())
+  const [clock, setClock] = useState(() => initialCheck?.clock ?? new Date().toTimeString().slice(0, 5))
   const ready = !!(room && date && clock)
-  const state = !ready || conflict ? 'unklar' : current.length ? 'besetzt' : complete ? 'frei' : 'unklar'
+  const bookings = ready ? activeOn(data.entries, date, clock).filter(entry => roomMatches(entry.room, room, true)) : []
   return <>
     <h2>Raumstatus</h2>
     <p className="muted">Belegung laut eingetragenem Plan</p>
     <div className="filter-card">
-      <Field label="Raum"><select value={room} onChange={e => { setRoom(e.target.value); setComplete(false) }}><option value="">{rooms.length ? 'Raum wählen' : 'Keine Räume eingetragen'}</option>{rooms.map(value => <option key={value} value={value}>{roomLabel(value)}</option>)}</select></Field>
-      <Field label="Datum"><input type="date" value={date} onChange={e => { setDate(e.target.value); setComplete(false) }} /></Field>
-      <Field label="Uhrzeit"><input type="time" value={clock} onChange={e => { setClock(e.target.value); setComplete(false) }} /></Field>
+      <Field label="Raum"><select value={room} onChange={e => setRoom(e.target.value)}><option value="">{rooms.length ? 'Raum wählen' : 'Keine Räume eingetragen'}</option>{rooms.map(value => <option key={value} value={value}>{roomLabel(value)}</option>)}</select></Field>
+      <Field label="Datum"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
+      <Field label="Uhrzeit"><input type="time" value={clock} onChange={e => setClock(e.target.value)} /></Field>
     </div>
-    {ready && <>
-      <div className={'room-status ' + state} aria-live="polite"><span>{roomLabel(room)}</span><strong>{state}</strong><p>{conflict ? 'Für diesen Zeitpunkt überschneiden sich Belegungen.' : current.length ? 'Für diesen Zeitpunkt ist eine Belegung eingetragen.' : 'Für diesen Zeitpunkt ist keine Belegung eingetragen.'}</p></div>
-      {!current.length && <label className="check"><input type="checkbox" checked={complete} onChange={e=>setComplete(e.target.checked)} /> Für diesen Raum und Zeitpunkt sind alle Belegungen erfasst.</label>}
-      {conflict && <div className="warning">Datenfehler. Du kannst die Belegungen unter Einstellungen → Einträge prüfen.</div>}
-      <div className="card-list">{current.map(e => <PlanCard key={e.id} entry={e} />)}</div>
-    </>}
+    {ready && <RoomStatusCard room={room} bookings={bookings} />}
   </>
 }
 

@@ -207,6 +207,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .overview-activity summary { cursor: pointer; min-height: 2rem; padding: .4rem 0; font-weight: 650; }
 .overview-activity .card-list { margin-top: .75rem; }
+.room-overview-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; align-items: start; }
+.room-overview-groups .overview-activity { margin-top: 0; }
+.room-indicator { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin: 0 .45rem 0 .2rem; background: #8b5da9; }
+.room-indicator.frei { background: #2a8b70; }
+.room-indicator.besetzt { background: #b5741f; }
+.room-overview-list { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0; margin: .55rem 0 .15rem; list-style: none; }
+.room-overview-list button { padding: .45rem .65rem; }
 .settings-card h3:first-child { margin-top: 0; }
 .settings-card .file-button { display: inline-flex; align-items: center; }
 .settings-card .file-button input { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }

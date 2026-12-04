@@ -6,9 +6,9 @@ Deutschsprachige Stundenplan-App für iPad und Browser. Die Website ist statisch
 
 | Bereich | Funktionen |
 | --- | --- |
-| **Übersicht** | Eigene Klasse auswählen und aktuelle sowie nächste Stunde sehen. Aktuelle Termine der Schule lassen sich aufklappen. |
+| **Übersicht** | Aktuelle und nächste Stunde deiner Klasse sehen. Unter **Räume jetzt** stehen freie und belegte Räume nach Gerätezeit. |
 | **Stundenplan** | Lehrkraft, Kürzel, Raum, Turnhalle, Klasse oder Kurs suchen. Zwischen Jetzt, ganzer Tag, Datum mit Uhrzeit und Wochenplan wechseln. |
-| **Räume** | Einen Raum zu einem Datum und einer Uhrzeit prüfen. Fehlende Daten und Überschneidungen werden angezeigt. |
+| **Räume** | Einen Raum zu einem Datum und einer Uhrzeit prüfen. Überschneidungen werden markiert. |
 | **Einstellungen** | JSON importieren oder exportieren, Screenshots prüfen, Einträge pflegen, Namen zuordnen und Stundenzeiten ändern. |
 
 Unter **Einstellungen → Datensicherung → Beispieldaten laden** gibt es fiktive Daten zum Ausprobieren. Sie sind für den 3. und 4. Dezember 2026 eingetragen.
@@ -42,4 +42,4 @@ Der Workflow übernimmt den vom Pages-Projekt vorgegebenen Basispfad. Die OCR-Da
 
 ## Datenschutz und Grenzen
 
-Die App speichert den Plan lokal im Browser. Vor einem Gerätewechsel oder dem Löschen der Browserdaten kannst du ein JSON-Backup herunterladen. Die Website verwendet kein WebUntis-Login, keine WebUntis-Cookies und keine nicht öffentlichen APIs. Sie zeigt ausschließlich die erfassten Plandaten und ersetzt keine Live-Vertretungsdaten. Bei einer Lücke im Raumplan ist der Status „unklar“, bis die Vollständigkeit für die Auswahl bestätigt wird.
+Die App speichert den Plan lokal im Browser. Vor einem Gerätewechsel oder dem Löschen der Browserdaten kannst du ein JSON-Backup herunterladen. Die Website verwendet kein WebUntis-Login, keine WebUntis-Cookies und keine nicht öffentlichen APIs. Sie zeigt ausschließlich die erfassten Plandaten und ersetzt keine Live-Vertretungsdaten. Ein erfasster Raum ohne Belegung zum gewählten Zeitpunkt wird als „Frei“ angezeigt. Bei widersprüchlichen Belegungen ist der Status „Unklar“.
