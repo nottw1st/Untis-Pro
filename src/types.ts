@@ -25,6 +25,7 @@ export interface AppData {
   entries: PlanEntry[]
   teacherNames: Record<string, string>
   automaticTeacherCodes?: string[]
+  roomAliases?: Record<string, string[]>
   periodTimes: { period: string; start: string; end: string }[]
   lastImport?: { source: string; at: string }
   schemaVersion: 1

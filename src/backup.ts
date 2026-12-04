@@ -23,7 +23,10 @@ export function parseBackup(text: string): AppData {
   const validTimes = data.periodTimes.every(period => isRecord(period) && strings(period, ['period', 'start', 'end']))
   const validAutomatic = data.automaticTeacherCodes === undefined ||
     (Array.isArray(data.automaticTeacherCodes) && data.automaticTeacherCodes.every(code => typeof code === 'string'))
+  const validRooms = data.roomAliases === undefined || (isRecord(data.roomAliases) &&
+    Object.entries(data.roomAliases).every(([room, aliases]) => room.trim() && Array.isArray(aliases) &&
+      aliases.every(alias => typeof alias === 'string' && alias.trim())))
   const validImport = data.lastImport === undefined || (isRecord(data.lastImport) && strings(data.lastImport, ['source', 'at']))
-  if (!validEntries || !validTimes || !validAutomatic || !validImport) throw new Error('Ungültige Plandaten')
+  if (!validEntries || !validTimes || !validAutomatic || !validRooms || !validImport) throw new Error('Ungültige Plandaten')
   return data as unknown as AppData
 }

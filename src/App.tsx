@@ -2,7 +2,7 @@ import { ChangeEvent, useEffect, useMemo, useState } from 'react'
 import { emptyEntry, type AppData, type EntryType, type PlanEntry, types } from './types'
 import { exportData, loadData, saveData, sampleData } from './storage'
 import { formatMinutes, layoutDay, mergeShared, minutes, timeBounds } from './weekGrid'
-import { indexRoomBookings, listRooms, roomKey, roomLabel, roomMatches, roomStatus, type RoomStatus } from './roomSearch'
+import { buildRoomDirectory, indexRoomBookings, roomLabel, roomStatus, type RoomStatus } from './roomSearch'
 import { parseBackup } from './backup'
 import { buildTeacherDirectory, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
 import brandIcon from './untus-pro.svg?inline'
@@ -59,6 +59,7 @@ function datesInWeek(date: string, days = 5) {
 function Field({ label, children }: { label: string, children: React.ReactNode }) { return <label className="field"><span>{label}</span>{children}</label> }
 
 type RoomCheck = { room: string; date: string; clock: string }
+type RoomDirectory = ReturnType<typeof buildRoomDirectory>
 const roomStatusLabel: Record<RoomStatus, string> = { frei: 'Frei', besetzt: 'Besetzt', unklar: 'Überschneidung' }
 
 function RoomStatusCard({ room, bookings }: { room: string; bookings: PlanEntry[] }) {
@@ -70,10 +71,10 @@ function RoomStatusCard({ room, bookings }: { room: string; bookings: PlanEntry[
   </>
 }
 
-function RoomOverview({ rooms, active, onOpenRoom }: { rooms: string[]; active: PlanEntry[]; onOpenRoom: (room: string) => void }) {
-  const bookings = indexRoomBookings(active)
+function RoomOverview({ rooms, active, onOpenRoom }: { rooms: RoomDirectory; active: PlanEntry[]; onOpenRoom: (room: string) => void }) {
+  const bookings = indexRoomBookings(active, rooms.keyOf)
   const groups: Record<RoomStatus, string[]> = { frei: [], besetzt: [], unklar: [] }
-  for (const room of rooms) groups[roomStatus(bookings.get(roomKey(room)) ?? [])].push(room)
+  for (const room of rooms.rooms) groups[roomStatus(bookings.get(rooms.keyOf(room)) ?? [])].push(room)
 
   return <section className="room-overview" aria-labelledby="room-overview-heading">
     <h3 id="room-overview-heading">Räume jetzt</h3>
@@ -119,6 +120,7 @@ export default function App() {
   const update = (updater: (d: AppData) => AppData) => setData(current => { const next = updater(current); saveData(next); return next })
   useEffect(() => { saveData(data) }, [data])
   const resolvedData = useMemo(() => resolveTeacherNames(data), [data])
+  const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const props = { data: resolvedData, update, notice, setNotice }
   return <div className="app-shell">
     <header className="topbar">
@@ -129,9 +131,9 @@ export default function App() {
     </header>
     {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
     <main className="content">
-      {tab === 'now' && <Now {...props} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} onOpenRoom={check => { setRoomCheck(check); setTab('room') }} />}
-      {tab === 'search' && <Search {...props} initialQuery={planQuery} />}
-      {tab === 'room' && <Room {...props} initialCheck={roomCheck} />}
+      {tab === 'now' && <Now {...props} rooms={rooms} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} onOpenRoom={check => { setRoomCheck(check); setTab('room') }} />}
+      {tab === 'search' && <Search {...props} rooms={rooms} initialQuery={planQuery} />}
+      {tab === 'room' && <Room {...props} rooms={rooms} initialCheck={roomCheck} />}
       {tab === 'settings' && <>
         <h2>Einstellungen</h2>
         <div className="search-modes" role="group" aria-label="Einstellungsbereich">
@@ -143,10 +145,9 @@ export default function App() {
   </div>
 }
 
-function Now({ data, onOpenPlan, onOpenBackup, onOpenRoom }: { data: AppData; onOpenPlan: (query?: string) => void; onOpenBackup: () => void; onOpenRoom: (check: RoomCheck) => void }) {
+function Now({ data, rooms, onOpenPlan, onOpenBackup, onOpenRoom }: { data: AppData; rooms: RoomDirectory; onOpenPlan: (query?: string) => void; onOpenBackup: () => void; onOpenRoom: (check: RoomCheck) => void }) {
   const now=useClock(); const date=localDate(now), clock=now.toTimeString().slice(0,5)
   const active = activeOn(data.entries, date, clock)
-  const rooms = useMemo(() => listRooms(data.entries), [data.entries])
   const classes = useMemo(() => [...new Set(data.entries.filter(e => !e.archived && e.className).map(e => e.className))].sort((a,b) => a.localeCompare(b,'de',{numeric:true})), [data.entries])
   const [selectedClass, setSelectedClass] = useState(() => localStorage.getItem('schulplan-selected-class') ?? data.entries.find(e => e.id.startsWith('verified-8d-v1-'))?.className ?? '')
   const planClass = classes.includes(selectedClass) ? selectedClass : ''
@@ -176,7 +177,7 @@ function Now({ data, onOpenPlan, onOpenBackup, onOpenRoom }: { data: AppData; on
         <div className="card-list">{next.length ? next.map(e => <PlanCard key={e.id} entry={e} />) : <Empty text="In den nächsten sieben Tagen ist keine weitere Stunde eingetragen." />}</div>
       </section>
     </div>}
-    {rooms.length > 0 && <RoomOverview rooms={rooms} active={active} onOpenRoom={room => onOpenRoom({ room, date, clock })} />}
+    {rooms.rooms.length > 0 && <RoomOverview rooms={rooms} active={active} onOpenRoom={room => onOpenRoom({ room, date, clock })} />}
     <details className="overview-activity">
       <summary>Aktuelle Termine in der Schule ({active.length})</summary>
       <div className="card-list">{active.length ? active.map(e => <PlanCard key={e.id} entry={{ ...e, date }} />) : <Empty text="Für diesen Zeitpunkt ist keine Belegung eingetragen." />}</div>
@@ -184,7 +185,7 @@ function Now({ data, onOpenPlan, onOpenBackup, onOpenRoom }: { data: AppData; on
   </>
 }
 
-function Search({ data, initialQuery }: { data: AppData; initialQuery: string }) {
+function Search({ data, rooms, initialQuery }: { data: AppData; rooms: RoomDirectory; initialQuery: string }) {
   const now=useClock(), currentDate=localDate(now), clock=now.toTimeString().slice(0,5)
   const [query, setQuery] = useState(initialQuery); const [date, setDate] = useState(today()); const [time, setTime] = useState('08:30')
   const [mode, setMode] = useState<'now'|'day'|'time'|'week'>(initialQuery ? 'week' : 'now')
@@ -197,13 +198,12 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
     return directory.teachers.filter(teacher => teacherMatches(teacher, query))
   }, [directory, query])
   const candidateIds = useMemo(() => new Set(candidates.map(teacher => teacher.id)), [candidates])
-  const rooms = useMemo(() => listRooms(data.entries), [data.entries])
   const matchingRooms = useMemo(() => {
-    return rooms.filter(room => roomMatches(room, query)).sort((a, b) =>
-      Number(roomMatches(b, query, true)) - Number(roomMatches(a, query, true))
+    return rooms.rooms.filter(room => rooms.matches(room, query)).sort((a, b) =>
+      Number(rooms.matches(b, query, true)) - Number(rooms.matches(a, query, true))
     ).slice(0, 10)
   }, [rooms, query])
-  const exactRoom = matchingRooms.find(room => roomMatches(room, query, true))
+  const exactRoom = matchingRooms.find(room => rooms.matches(room, query, true))
   const searchedRoom = selection?.kind === 'room' ? selection.value : !selection ? exactRoom : undefined
   const matchingClasses = useMemo(() => {
     if (!needle) return []
@@ -225,11 +225,11 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
     }
   }
   const matches = (entry: PlanEntry) => {
-    if (searchedRoom) return roomMatches(entry.room, searchedRoom, true)
+    if (searchedRoom) return rooms.matches(entry.room, searchedRoom, true)
     if (selection?.kind === 'class') return normal(entry.className) === normal(selection.value)
     const teacherId = directory.entryTeacherId(entry)
     if (selection?.kind === 'teacher') return teacherId === selection.teacher.id
-    return !needle || (!!teacherId && candidateIds.has(teacherId)) || roomMatches(entry.room, query) ||
+    return !needle || (!!teacherId && candidateIds.has(teacherId)) || rooms.matches(entry.room, query) ||
       [entry.className, entry.subject].some(value => normal(value).includes(needle))
   }
   const entriesOn = (day:string) => data.entries.filter(e=>!e.archived && occursOn(e,day) && !cancelled(e,day,data.entries) && matches(e)).map(e=>({...e,date:day})).sort((a,b)=>a.start.localeCompare(b.start))
@@ -289,18 +289,17 @@ function WeekGrid({dates,results,allEntries,periodTimes}:{dates:string[],results
   </div>{visibleSelected && <div className="schedule-details"><div className="entry-actions"><strong>Termindetails</strong><button className="text-button" onClick={()=>setSelected(null)}>Schließen</button></div><PlanCard entry={visibleSelected}/></div>}</div>
 }
 
-function Room({ data, initialCheck }: { data: AppData; initialCheck: RoomCheck | null }) {
-  const rooms = useMemo(() => listRooms(data.entries), [data.entries])
+function Room({ data, rooms, initialCheck }: { data: AppData; rooms: RoomDirectory; initialCheck: RoomCheck | null }) {
   const [room, setRoom] = useState(initialCheck?.room ?? '')
   const [date, setDate] = useState(initialCheck?.date ?? today())
   const [clock, setClock] = useState(() => initialCheck?.clock ?? new Date().toTimeString().slice(0, 5))
   const ready = !!(room && date && clock)
-  const bookings = ready ? activeOn(data.entries, date, clock).filter(entry => roomMatches(entry.room, room, true)) : []
+  const bookings = ready ? activeOn(data.entries, date, clock).filter(entry => rooms.matches(entry.room, room, true)) : []
   return <>
     <h2>Raumstatus</h2>
     <p className="muted">Belegung laut eingetragenem Plan</p>
     <div className="filter-card">
-      <Field label="Raum"><select value={room} onChange={e => setRoom(e.target.value)}><option value="">{rooms.length ? 'Raum wählen' : 'Keine Räume eingetragen'}</option>{rooms.map(value => <option key={value} value={value}>{roomLabel(value)}</option>)}</select></Field>
+      <Field label="Raum"><select value={room} onChange={e => setRoom(e.target.value)}><option value="">{rooms.rooms.length ? 'Raum wählen' : 'Keine Räume eingetragen'}</option>{rooms.rooms.map(value => <option key={value} value={value}>{roomLabel(value)}</option>)}</select></Field>
       <Field label="Datum"><input type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
       <Field label="Uhrzeit"><input type="time" value={clock} onChange={e => setClock(e.target.value)} /></Field>
     </div>
@@ -444,9 +443,10 @@ function EntrySettings({ data, rawData, update, setNotice }: SettingsProps & { r
   const [showArchived, setShowArchived] = useState(false)
   const [limit, setLimit] = useState(30)
   const needle = normal(filter.trim())
+  const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const entries = useMemo(() => data.entries.filter(entry => !!entry.archived === showArchived && (
-    !needle || [entry.className, entry.subject, entry.teacherName, entry.teacherCode, entry.type].some(value => normal(value).includes(needle)) || roomMatches(entry.room, filter)
-  )).sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`)), [data.entries, filter, needle, showArchived])
+    !needle || [entry.className, entry.subject, entry.teacherName, entry.teacherCode, entry.type].some(value => normal(value).includes(needle)) || rooms.matches(entry.room, filter)
+  )).sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`)), [data.entries, filter, needle, rooms, showArchived])
   const weekDates = week ? datesInWeek(week, 7) : []
   const weekEntries = data.entries.filter(entry => !entry.weekly && weekDates.includes(entry.date))
   const rawEntries = useMemo(() => new Map(rawData.entries.map(entry => [entry.id, entry])), [rawData.entries])
