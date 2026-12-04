@@ -5,6 +5,7 @@ import App from './App'
 import { applyAppearance, readAppearance, systemDarkQuery } from './appearance'
 import './styles.css'
 import './untus.css'
+import './liquid-navigation.css'
 
 applyAppearance(readAppearance(), window.matchMedia(systemDarkQuery).matches)
 registerSW({ immediate: true })

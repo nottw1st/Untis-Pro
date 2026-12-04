@@ -7,6 +7,7 @@ import { parseBackup } from './backup'
 import { buildTeacherDirectory, formatTeacherName, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
 import { applyAppearance, readAppearance, saveAppearance, systemDarkQuery, type Appearance } from './appearance'
 import { AppearanceSettings } from './AppearanceSettings'
+import { LiquidNavigation } from './LiquidNavigation'
 import brandIcon from './untus-pro.svg?inline'
 
 type Tab = 'now' | 'search' | 'room' | 'settings'
@@ -148,9 +149,8 @@ export default function App() {
     <header className="topbar" onPointerMove={appearance.glass ? moveGlassLight : undefined}
       onPointerLeave={event => event.currentTarget.style.removeProperty('--glint-x')}>
       <div className="brand"><img className="brand-mark" src={brandIcon} alt="" width="44" height="44" /><h1>Untis <span>Pro</span></h1></div>
-      <nav className="app-nav" aria-label="Hauptnavigation">
-        {navigation.map(({ tab: key, label }) => <button type="button" className={tab === key ? 'active' : ''} aria-current={tab === key ? 'page' : undefined} key={key} onClick={() => { if (key === 'room' && tab !== 'room') setRoomCheck(null); setTab(key) }}><AppIcon kind={key} /><span>{label}</span></button>)}
-      </nav>
+      <LiquidNavigation items={navigation} selected={tab} glass={appearance.glass} icon={key => <AppIcon kind={key} />}
+        onSelect={key => { if (key === 'room' && tab !== 'room') setRoomCheck(null); setTab(key) }} />
     </header>
     {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
     <main className="content">

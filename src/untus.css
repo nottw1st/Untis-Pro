@@ -64,10 +64,6 @@ body {
     pointer-events: none;
     background: radial-gradient(ellipse 9rem 2px at var(--glint-x, 27%) center, var(--glass-glint), transparent);
   }
-  :root:not([data-glass="off"]) .app-nav button.active {
-    background: var(--glass-active);
-    box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 -1px 1px var(--glass-shadow), 0 3px 8px var(--glass-shadow);
-  }
 }
 
 .brand { gap: .75rem; white-space: nowrap; padding-inline: .2rem; }
@@ -93,7 +89,6 @@ body {
   background: var(--glass-rail);
   box-shadow: inset 0 1px 2px rgb(52 27 94 / 4%);
 }
-.app-nav { position: static; overflow: visible; }
 .app-nav button, .search-modes button {
   display: flex;
   justify-content: center;
@@ -108,14 +103,13 @@ body {
   box-shadow: none;
 }
 .app-nav svg, .search-box svg, .today-clock svg { width: 1.2rem; height: 1.2rem; flex: none; }
-.app-nav button.active, .search-modes button.primary {
+.search-modes button.primary {
   color: var(--violet-dark);
   background: linear-gradient(160deg, #fff, #f0e9fc);
   border-color: rgb(255 255 255 / 95%);
   box-shadow: 0 2px 6px rgb(53 33 90 / 12%), inset 0 1px 0 #fff;
 }
-.app-nav button:not(.active):hover, .search-modes button:not(.primary):hover { background: var(--glass-hover); }
-:root:not([data-glass="off"]) .app-nav button:active { scale: .97; }
+.search-modes button:not(.primary):hover { background: var(--glass-hover); }
 
 .content { max-width: 72rem; padding: clamp(1.75rem, 5vw, 3.75rem) 0 4rem; }
 h2 { font-size: clamp(1.85rem, 4vw, 2.85rem); font-weight: 760; line-height: 1.06; letter-spacing: -.055em; }
@@ -215,7 +209,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 @media (max-width: 42rem) {
   .app-shell { padding-inline: .7rem; }
   .topbar { grid-template-columns: minmax(0, 1fr); gap: .7rem; border-radius: 1.3rem; padding: .65rem; }
-  .app-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .app-nav button { flex-direction: column; gap: .2rem; padding: .38rem .1rem; font-size: clamp(.65rem, 2.4vw, .8rem); }
   .today-heading { display: flex; align-items: flex-start; }
   .today-clock { padding: .5rem .65rem; }
@@ -224,13 +217,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
-  :root:not([data-glass="off"]) .app-nav button:active { scale: none; }
   :root:not([data-glass="off"]) .topbar::before { --glint-x: 27% !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root:not([data-glass="off"]) .topbar { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   :root:not([data-glass="off"]) .topbar::before { display: none; }
-  :root:not([data-glass="off"]) .app-nav button.active { box-shadow: none; }
 }
 
 .overview-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1.15rem; }
@@ -352,8 +343,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 [data-theme="dark"] .brand h1 span { color: #c3a5ff; }
 [data-theme="dark"] .brand-mark { border-color: #ad91de55; }
 [data-theme="dark"] .app-nav button, [data-theme="dark"] .search-modes button { color: var(--ink-secondary); }
-[data-theme="dark"] .app-nav button.active, [data-theme="dark"] .search-modes button.primary { color: #f9f2ff; background: var(--glass-active); border-color: var(--glass-rim); box-shadow: inset 0 1px 0 #f4e3ff2b, 0 3px 10px #08061155; }
-[data-theme="dark"][data-glass="off"] .app-nav button.active { background: #3a304e; box-shadow: none; }
+[data-theme="dark"] .search-modes button.primary { color: #f9f2ff; background: var(--glass-active); border-color: var(--glass-rim); box-shadow: inset 0 1px 0 #f4e3ff2b, 0 3px 10px #08061155; }
 [data-theme="dark"] .lesson-panel, [data-theme="dark"] .lesson-panel.next { background: linear-gradient(150deg, #2b243b, #1d192a 75%); border-color: var(--line); box-shadow: 0 10px 28px var(--glass-shadow); }
 [data-theme="dark"] .lesson-panel.next { background: linear-gradient(150deg, #262a3e, #1e1b2c 80%); }
 [data-theme="dark"] .today-clock { color: var(--violet-dark); background: #2b2540; border-color: var(--glass-rim); }

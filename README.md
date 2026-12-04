@@ -21,7 +21,7 @@ Untis Pro ist eine unabhängige Stundenplan-App für iPad und Browser. Du kannst
 
 Tippe in der Suche auf einen Lehrkraftvorschlag, um den Wochenplan von Montag bis Freitag zu öffnen. Unter **Übersicht → Meine Klasse** wählst du die Klasse für deine aktuelle und nächste Stunde aus.
 
-Unter **Einstellungen → Erscheinungsbild** kannst du **System**, **Hell** oder **Dunkel** wählen. Der Schalter **Glas-Effekte** steuert die Transparenz und die Lichtreflexe in der Navigation.
+Unter **Einstellungen → Erscheinungsbild** kannst du **System**, **Hell** oder **Dunkel** wählen. In der Hauptnavigation kannst du einen Bereich antippen oder den Auswahlregler hinüberziehen. Der Schalter **Glas-Effekte** steuert Lichtbrechung und Reflexe in der Navigation.
 
 ## Eigene Plandaten hinzufügen
 
