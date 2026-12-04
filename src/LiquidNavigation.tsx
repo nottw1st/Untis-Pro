@@ -1,9 +1,10 @@
-import { type PointerEvent, type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { lensDisplacement, makeCapsuleMap } from './lensMap'
+import { listenForTouchDrag } from './touchDrag'
 
 type Item<T extends string> = { tab: T; label: string }
 type Segment<T> = { tab: T; left: number; top: number; width: number; height: number }
-type Drag<T> = { pointerId: number; x: number; y: number; segment: Segment<T>; moved: boolean }
+type Drag<T> = { pointerId: number | null; x: number; y: number; segment: Segment<T>; moved: boolean }
 
 export function LiquidNavigation<T extends string>({ items, selected, glass, icon, onSelect }: {
   items: Item<T>[]
@@ -66,12 +67,14 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     return () => observer.disconnect()
   }, [items, selected])
 
-  function start(event: PointerEvent<HTMLElement>) {
-    if (event.button !== 0 || !event.isPrimary) return
+  function start(target: EventTarget | null, x: number, y: number, pointerId: number | null) {
+    if (drag.current || !(target instanceof Element)) return false
     skipClick.current = false
-    const button = (event.target as Element).closest('button')
+    const button = target.closest('button')
     const segment = segments.current.find(item => buttons.current.get(item.tab) === button)
-    if (segment) drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, segment, moved: false }
+    if (!segment) return false
+    drag.current = { pointerId, x, y, segment, moved: false }
+    return true
   }
 
   function dragPosition(gesture: Drag<T>, clientX: number) {
@@ -87,39 +90,67 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     return { x, target }
   }
 
-  function move(event: PointerEvent<HTMLElement>) {
+  function move(pointerId: number | null, clientX: number, clientY: number, capture?: () => void) {
     const gesture = drag.current
-    if (!gesture || gesture.pointerId !== event.pointerId) return
+    if (!gesture || gesture.pointerId !== pointerId) return false
     if (!gesture.moved) {
-      const horizontal = Math.abs(event.clientX - gesture.x)
-      if (horizontal < 6 || horizontal < Math.abs(event.clientY - gesture.y)) return
+      const horizontal = Math.abs(clientX - gesture.x)
+      const vertical = Math.abs(clientY - gesture.y)
+      if (vertical >= 6 && vertical >= horizontal) drag.current = null
+      if (horizontal < 6 || horizontal <= vertical) return false
       gesture.moved = true
       skipClick.current = true
-      event.currentTarget.setPointerCapture(event.pointerId)
+      capture?.()
       sizeLens(gesture.segment)
     }
-    const { x, target } = dragPosition(gesture, event.clientX)
+    const { x, target } = dragPosition(gesture, clientX)
     position(gesture.segment, x)
     setHoverTab(target.tab)
+    return true
   }
 
-  function finish(event: PointerEvent<HTMLElement>, commit: boolean) {
+  function finish(pointerId: number | null, clientX?: number) {
     const gesture = drag.current
-    if (!gesture || gesture.pointerId !== event.pointerId) return
+    if (!gesture || gesture.pointerId !== pointerId) return false
     drag.current = null
-    if (!gesture.moved) return
-    const target = commit ? dragPosition(gesture, event.clientX).target : segments.current.find(item => item.tab === selected)
+    if (!gesture.moved) return false
+    const target = clientX === undefined ? segments.current.find(item => item.tab === selected) : dragPosition(gesture, clientX).target
     setHoverTab(null)
     if (target) {
       position(target)
       sizeLens(target)
-      if (commit && target.tab !== selected) onSelect(target.tab)
+      if (clientX !== undefined && target.tab !== selected) onSelect(target.tab)
     }
+    return true
+  }
+
+  const startTouch = useEffectEvent((target: EventTarget, x: number, y: number) => start(target, x, y, null))
+  const moveTouch = useEffectEvent((x: number, y: number) => move(null, x, y))
+  const finishTouch = useEffectEvent((x?: number) => finish(null, x))
+
+  useEffect(() => {
+    const rail = nav.current
+    if (rail) return listenForTouchDrag(rail, {
+      start: (target, x, y) => startTouch(target, x, y),
+      move: (x, y) => moveTouch(x, y),
+      finish: x => finishTouch(x),
+    })
+  }, [])
+
+  function movePointer(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType === 'touch') return
+    move(event.pointerId, event.clientX, event.clientY, () => event.currentTarget.setPointerCapture(event.pointerId))
   }
 
   return <nav ref={nav} className="app-nav" aria-label="Hauptnavigation" data-dragging={hoverTab !== null}
-    onPointerDown={start} onPointerMove={move} onPointerUp={event => finish(event, true)}
-    onPointerCancel={event => finish(event, false)} onLostPointerCapture={event => finish(event, false)}
+    onPointerDown={event => {
+      if (event.pointerType !== 'touch' && event.button === 0 && event.isPrimary) {
+        start(event.target, event.clientX, event.clientY, event.pointerId)
+      }
+    }}
+    onPointerMove={movePointer} onPointerUp={event => finish(event.pointerId, event.clientX)}
+    onPointerLeave={event => { if (!drag.current?.moved) finish(event.pointerId) }}
+    onPointerCancel={event => finish(event.pointerId)} onLostPointerCapture={event => finish(event.pointerId)}
     onClickCapture={event => {
       if (!skipClick.current || event.detail === 0) return
       skipClick.current = false
