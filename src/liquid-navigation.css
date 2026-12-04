@@ -7,6 +7,7 @@
   --rail-color: #49365f;
   --thumb-flat: #faf6ff;
   --thumb-tint: rgb(255 249 255 / 28%);
+  --thumb-optics-opacity: 1;
   --thumb-sheen: rgb(255 255 255 / 93%);
   --thumb-light: rgb(255 255 255 / 78%);
   --thumb-shade: rgb(89 61 133 / 37%);
@@ -31,12 +32,13 @@
   --rail-streak: linear-gradient(128deg, transparent 7%, #493a61 20%, transparent 36%, #514063 51%, #39314c 69%, transparent 85%);
   --rail-color: #f5ebff;
   --thumb-flat: #453655;
-  --thumb-tint: rgb(153 121 201 / 21%);
+  --thumb-tint: rgb(198 171 242 / 16%);
+  --thumb-optics-opacity: .68;
   --thumb-sheen: rgb(226 209 255 / 72%);
   --thumb-light: rgb(220 198 255 / 62%);
-  --thumb-shade: rgb(12 8 25 / 70%);
+  --thumb-shade: rgb(30 19 52 / 30%);
   --thumb-edge: rgb(211 180 250 / 42%);
-  --thumb-shadow: rgb(3 1 11 / 65%);
+  --thumb-shadow: rgb(10 5 24 / 32%);
 }
 
 .nav-filter { position: absolute; pointer-events: none; }
@@ -100,7 +102,9 @@
   overflow: hidden;
   background: var(--rail-fill);
   clip-path: inset(0 round 999px);
+  opacity: var(--thumb-optics-opacity);
 }
+.app-nav[data-dragging="true"] { --thumb-optics-opacity: 1; }
 .nav-thumb-sample { position: absolute; inset: 0; }
 .nav-thumb-scene {
   position: absolute;
