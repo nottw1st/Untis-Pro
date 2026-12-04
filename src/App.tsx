@@ -328,7 +328,7 @@ function Import({ data, update, setNotice }: { data: AppData, update: (u: (d: Ap
 }
 
 async function localOcr(file: File): Promise<string> {
-  const { createWorker } = await import('tesseract.js'); const base = new URL(`${import.meta.env.BASE_URL}ocr/`, location.origin).href.replace(/\/$/, ''); const worker = await createWorker('deu', 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base });
+  const { createWorker } = await import('tesseract.js'); const base = new URL(`${import.meta.env.BASE_URL}ocr/`, document.baseURI).href.replace(/\/$/, ''); const worker = await createWorker('deu', 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base });
   try {
   if (file.type === 'application/pdf') {
     const pdfjs = await import('pdfjs-dist'); const pdfWorker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url'); pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker.default; const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; const page = await pdf.getPage(1); const viewport = page.getViewport({ scale: 2 }); const canvas = document.createElement('canvas'); canvas.width = viewport.width; canvas.height = viewport.height; await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise; return (await worker.recognize(canvas)).data.text

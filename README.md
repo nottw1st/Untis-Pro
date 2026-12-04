@@ -1,8 +1,16 @@
 # Untis Pro
 
-Deutschsprachige Stundenplan-App für iPad und Browser. Die Website ist statisch und lässt sich als PWA installieren. Sie verwendet von dir bereitgestellte, schulisch erlaubte Plandaten.
+Untis Pro ist eine unabhängige Stundenplan-App für iPad und Browser. Du kannst damit eigene Wochenpläne durchsuchen, Sprechstunden finden und nachsehen, welche Räume laut Plan frei sind.
 
-## Bedienung
+**[Untis Pro im Browser öffnen](https://nottw1st.github.io/Untis-Pro/)**
+
+## In zwei Minuten ausprobieren
+
+1. Öffne die App und wähle **Einstellungen → Datensicherung → Beispieldaten laden**. Die App startet mit einem leeren Plan. Die Beispieldaten sind fiktiv.
+2. Öffne **Stundenplan** und suche nach **Müller**, **MUE**, **B2.14** oder **7b**.
+3. Wähle **Ganzer Tag** und stelle den **3. Dezember 2026** ein. Dort findest du zum Beispiel Mathematik von **08:00 bis 08:45** und eine Sprechstunde von **09:55 bis 10:40**. Unter **Räume** kannst du `B2.14` zum Beispiel um **08:15** oder **08:45** prüfen.
+
+## Im Schulalltag verwenden
 
 | Bereich | Funktionen |
 | --- | --- |
@@ -11,15 +19,27 @@ Deutschsprachige Stundenplan-App für iPad und Browser. Die Website ist statisch
 | **Räume** | Einen Raum zu einem Datum und einer Uhrzeit prüfen. Überschneidungen werden markiert. |
 | **Einstellungen** | JSON importieren oder exportieren, Screenshots prüfen, Einträge pflegen, Namen zuordnen und Stundenzeiten ändern. |
 
-Unter **Einstellungen → Datensicherung → Beispieldaten laden** gibt es fiktive Daten zum Ausprobieren. Sie sind für den 3. und 4. Dezember 2026 eingetragen.
+Tippe in der Suche auf einen Lehrkraftvorschlag, um den Wochenplan von Montag bis Freitag zu öffnen. Unter **Übersicht → Meine Klasse** wählst du die Klasse für deine aktuelle und nächste Stunde aus.
 
-## Plandaten importieren
+## Eigene Plandaten hinzufügen
 
-- **JSON** über **Einstellungen → Datensicherung → JSON-Backup wählen** öffnen. Nach Prüfung des Dateinamens und der Zahl der Einträge mit **Backup übernehmen** bestätigen. Ein Backup ersetzt den vorhandenen Plan auf diesem Gerät.
-- **PNG, JPG oder PDF** über **Einstellungen → Screenshots importieren** öffnen. Die OCR läuft im Browser und füllt Felder für die Prüfung vor. Bei PDFs wird die erste Seite verarbeitet. Prüfe jede Zeile und ergänze fehlende Felder, bevor du sie speicherst. Die App speichert die strukturierten Einträge.
-- **Manuelle Änderungen** findest du unter **Einstellungen → Einträge**. Einmalige Termine alter Wochen lassen sich dort archivieren oder löschen. Wochenplan und Sprechstunden können sich ab einem Startdatum wöchentlich wiederholen.
+Verwende nur Pläne, die du mit Erlaubnis deiner Schule verarbeiten darfst.
 
-## Lokal starten
+- **JSON-Backup** öffnest du unter **Einstellungen → Datensicherung → JSON-Backup wählen**. Prüfe Dateiname und Anzahl der Einträge und tippe auf **Backup übernehmen**. Das Backup ersetzt den vorhandenen Plan auf diesem Gerät. Über **JSON-Backup exportieren** sicherst du deinen aktuellen Stand.
+- **Screenshots und PDFs** öffnest du unter **Einstellungen → Screenshots importieren**. Wähle PNG, JPG oder PDF. Bei PDFs liest die lokale Texterkennung die erste Seite. Prüfe Datum, Zeiten, Fach, Lehrkraft und Raum in der App, ergänze fehlende Angaben und speichere die geprüften Zeilen.
+- **Einzelne Stunden und Sprechstunden** kannst du unter **Einstellungen → Einträge → Eintrag anlegen** erfassen. Wähle den passenden Typ und bei Bedarf **Wiederholung ab Datum**. Dort kannst du auch vorhandene Einträge bearbeiten und einmalige Termine alter Wochen archivieren.
+
+## Auf dem iPad installieren
+
+Öffne die App in Safari und wähle **Teilen → Zum Home-Bildschirm**. Wenn Safari **Als Web-App öffnen** anbietet, aktiviere die Option und tippe auf **Hinzufügen**. Nach dem ersten vollständigen Laden kann die App auch offline arbeiten. Auf einem neuen Gerät kannst du deinen Plan aus einem JSON-Backup importieren.
+
+## Datenschutz und Grenzen
+
+Die App braucht kein Konto. Sie verarbeitet und speichert Pläne lokal im Browser. Vor einem Gerätewechsel oder dem Löschen der Browserdaten kannst du ein JSON-Backup exportieren. Untis Pro verwendet keine WebUntis-Zugangsdaten oder privaten APIs. Die App zeigt den eingetragenen Plan. **Frei** bedeutet, dass für den Raum gerade keine Belegung eingetragen ist. Überschneidungen werden als **Unklar** markiert. Live-Vertretungen erscheinen nur, wenn du sie in deinen Plan einträgst.
+
+## Für Entwicklerinnen und Entwickler
+
+### Lokal starten
 
 Du brauchst Node.js 22.12 oder neuer.
 
@@ -30,16 +50,10 @@ npm run dev
 
 Öffne die Adresse, die Vite ausgibt. Mit `npm run build` erstellst du die Website in `dist/`. Mit `npm run preview` kannst du den Build lokal prüfen.
 
-## GitHub Pages
+### Eigene GitHub-Pages-Version veröffentlichen
 
 1. Den Quellcode mit der mitgelieferten Datei `.github/workflows/deploy.yml` auf den Branch `main` pushen.
 2. Im Repository **Settings → Pages → Build and deployment → Source → GitHub Actions** wählen.
 3. Unter **Actions → Deploy static site → Run workflow** den ersten Lauf anstoßen, falls der Push ihn bereits vor der Auswahl der Quelle ausgelöst hat. GitHub zeigt die fertige Adresse unter **Settings → Pages** an. Weitere Pushes auf `main` lösen den Build automatisch aus.
-4. Die HTTPS-Adresse auf dem iPad in Safari öffnen. Über **Teilen → Zum Home-Bildschirm** lässt sie sich installieren. Sobald die lokalen OCR-Dateien und der Service Worker geladen sind, kann die installierte App offline arbeiten.
-5. Die separat gespeicherte Plandatei auf dem iPad in der App importieren. Browser speichern Daten je Gerät und Website-Adresse.
 
-Der Workflow übernimmt den vom Pages-Projekt vorgegebenen Basispfad. Die OCR-Dateien werden beim Build mitgeliefert und von derselben Website geladen. Auf GitHub gehören der Quellcode und die fiktiven Beispieldaten. Echte Plandaten, Screenshots, private Testdateien und Backups gehören in die lokale Ablage.
-
-## Datenschutz und Grenzen
-
-Die App speichert den Plan lokal im Browser. Vor einem Gerätewechsel oder dem Löschen der Browserdaten kannst du ein JSON-Backup herunterladen. Die Website verwendet kein WebUntis-Login, keine WebUntis-Cookies und keine nicht öffentlichen APIs. Sie zeigt ausschließlich die erfassten Plandaten und ersetzt keine Live-Vertretungsdaten. Ein erfasster Raum ohne Belegung zum gewählten Zeitpunkt wird als „Frei“ angezeigt. Bei widersprüchlichen Belegungen ist der Status „Unklar“.
+Der Workflow liefert die Dateien für die lokale Texterkennung mit. Die App verwendet relative Pfade und funktioniert auch in einem Pages-Unterverzeichnis. Halte echte Pläne, Screenshots und Backups aus dem öffentlichen Repository und dem Pages-Build heraus. Der [Quellcode steht unter AGPL-3.0](LICENSE).

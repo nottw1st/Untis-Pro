@@ -2,9 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig(({ mode }) => ({
-  // Bei einem Projekt unter https://<nutzer>.github.io/<repo>/ den Repository-Namen setzen.
-  base: mode === 'production' ? (process.env.GITHUB_PAGES_BASE ?? '/') : '/',
+export default defineConfig({
+  base: './',
   plugins: [
     react(),
     VitePWA({
@@ -24,4 +23,4 @@ export default defineConfig(({ mode }) => ({
       workbox: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,gz}'], maximumFileSizeToCacheInBytes: 5000000 }
     })
   ]
-}))
+})
