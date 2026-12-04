@@ -17,9 +17,11 @@ Untis Pro ist eine unabhängige Stundenplan-App für iPad und Browser. Du kannst
 | **Übersicht** | Aktuelle und nächste Stunde deiner Klasse sehen. Unter **Räume jetzt** stehen freie und belegte Räume nach Gerätezeit. |
 | **Stundenplan** | Lehrkraft, Kürzel, Raum, Turnhalle, Klasse oder Kurs suchen. Zwischen Jetzt, ganzer Tag, Datum mit Uhrzeit und Wochenplan wechseln. |
 | **Räume** | Einen Raum zu einem Datum und einer Uhrzeit prüfen. Überschneidungen werden markiert. |
-| **Einstellungen** | JSON importieren oder exportieren, Screenshots prüfen, Einträge pflegen, Namen zuordnen und Stundenzeiten ändern. |
+| **Einstellungen** | Erscheinungsbild wählen, JSON importieren oder exportieren, Screenshots prüfen, Einträge pflegen und Stundenzeiten ändern. |
 
 Tippe in der Suche auf einen Lehrkraftvorschlag, um den Wochenplan von Montag bis Freitag zu öffnen. Unter **Übersicht → Meine Klasse** wählst du die Klasse für deine aktuelle und nächste Stunde aus.
+
+Unter **Einstellungen → Erscheinungsbild** kannst du **System**, **Hell** oder **Dunkel** wählen. Der Schalter **Glas-Effekte** steuert die Transparenz und die Lichtreflexe in der Navigation.
 
 ## Eigene Plandaten hinzufügen
 

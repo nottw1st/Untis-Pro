@@ -1,14 +1,16 @@
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { type ChangeEvent, type PointerEvent, useEffect, useMemo, useState } from 'react'
 import { emptyEntry, type AppData, type EntryType, type PlanEntry, types } from './types'
 import { exportData, loadData, saveData, sampleData } from './storage'
 import { formatMinutes, layoutDay, mergeShared, minutes, timeBounds } from './weekGrid'
 import { buildRoomDirectory, indexRoomBookings, roomLabel, roomStatus, type RoomStatus } from './roomSearch'
 import { parseBackup } from './backup'
 import { buildTeacherDirectory, formatTeacherName, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
+import { applyAppearance, readAppearance, saveAppearance, systemDarkQuery, type Appearance } from './appearance'
+import { AppearanceSettings } from './AppearanceSettings'
 import brandIcon from './untus-pro.svg?inline'
 
 type Tab = 'now' | 'search' | 'room' | 'settings'
-type SettingsTab = 'backup' | 'import' | 'entries' | 'teachers' | 'times'
+type SettingsTab = 'appearance' | 'backup' | 'import' | 'entries' | 'teachers' | 'times'
 
 const navigation: { tab: Tab; label: string }[] = [
   { tab: 'now', label: 'Übersicht' },
@@ -18,12 +20,19 @@ const navigation: { tab: Tab; label: string }[] = [
 ]
 
 const settingsSections: { tab: SettingsTab; label: string }[] = [
+  { tab: 'appearance', label: 'Erscheinungsbild' },
   { tab: 'backup', label: 'Datensicherung' },
   { tab: 'import', label: 'Screenshots importieren' },
   { tab: 'entries', label: 'Einträge' },
   { tab: 'teachers', label: 'Lehrkräfte' },
   { tab: 'times', label: 'Stundenzeiten' }
 ]
+
+function moveGlassLight(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType === 'touch') return
+  const header = event.currentTarget
+  header.style.setProperty('--glint-x', `${event.clientX - header.getBoundingClientRect().left}px`)
+}
 
 function AppIcon({ kind }: { kind: Tab }) {
   const paths: Record<Tab, React.ReactNode> = {
@@ -111,19 +120,33 @@ function EntryEditor({ entry, onChange, onDelete }: { entry: PlanEntry, onChange
 
 export default function App() {
   const [data, setData] = useState<AppData>(loadData)
+  const [appearance, setAppearance] = useState(readAppearance)
   const [tab, setTab] = useState<Tab>('now')
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>('backup')
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
   const [planQuery, setPlanQuery] = useState('')
   const [roomCheck, setRoomCheck] = useState<RoomCheck | null>(null)
   const openPlan = (query = '') => { setPlanQuery(query); setTab('search') }
   const [notice, setNotice] = useState('')
   const update = (updater: (d: AppData) => AppData) => setData(current => { const next = updater(current); saveData(next); return next })
   useEffect(() => { saveData(data) }, [data])
+  useEffect(() => { window.scrollTo(0, 0) }, [tab])
+  useEffect(() => {
+    const media = window.matchMedia(systemDarkQuery)
+    const refresh = () => applyAppearance(appearance, media.matches)
+    refresh()
+    media.addEventListener('change', refresh)
+    return () => media.removeEventListener('change', refresh)
+  }, [appearance])
+  function changeAppearance(value: Appearance) {
+    setAppearance(value)
+    saveAppearance(value)
+  }
   const resolvedData = useMemo(() => resolveTeacherNames(data), [data])
   const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const props = { data: resolvedData, update, notice, setNotice }
   return <div className="app-shell">
-    <header className="topbar">
+    <header className="topbar" onPointerMove={appearance.glass ? moveGlassLight : undefined}
+      onPointerLeave={event => event.currentTarget.style.removeProperty('--glint-x')}>
       <div className="brand"><img className="brand-mark" src={brandIcon} alt="" width="44" height="44" /><h1>Untis <span>Pro</span></h1></div>
       <nav className="app-nav" aria-label="Hauptnavigation">
         {navigation.map(({ tab: key, label }) => <button type="button" className={tab === key ? 'active' : ''} aria-current={tab === key ? 'page' : undefined} key={key} onClick={() => { if (key === 'room' && tab !== 'room') setRoomCheck(null); setTab(key) }}><AppIcon kind={key} /><span>{label}</span></button>)}
@@ -139,7 +162,8 @@ export default function App() {
         <div className="search-modes" role="group" aria-label="Einstellungsbereich">
           {settingsSections.map(({tab: key, label}) => <button key={key} type="button" className={settingsTab === key ? 'primary' : ''} aria-pressed={settingsTab === key} onClick={() => setSettingsTab(key)}>{label}</button>)}
         </div>
-        {settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} rawData={data} section={settingsTab} />}
+        {settingsTab === 'appearance' ? <AppearanceSettings appearance={appearance} onChange={changeAppearance} /> :
+          settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} rawData={data} section={settingsTab} />}
       </>}
     </main>
   </div>
@@ -347,7 +371,7 @@ type SettingsProps = {
   setNotice: (message: string) => void
 }
 
-function Manage({ section, rawData, ...props }: SettingsProps & { rawData: AppData; section: Exclude<SettingsTab, 'import'> }) {
+function Manage({ section, rawData, ...props }: SettingsProps & { rawData: AppData; section: Exclude<SettingsTab, 'appearance' | 'import'> }) {
   if (section === 'backup') return <Backup {...props} data={rawData} />
   if (section === 'teachers') return <Teachers {...props} />
   if (section === 'times') return <PeriodSettings {...props} />
