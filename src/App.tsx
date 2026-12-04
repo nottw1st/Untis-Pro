@@ -4,7 +4,7 @@ import { exportData, loadData, saveData, sampleData } from './storage'
 import { formatMinutes, layoutDay, mergeShared, minutes, timeBounds } from './weekGrid'
 import { buildRoomDirectory, indexRoomBookings, roomLabel, roomStatus, type RoomStatus } from './roomSearch'
 import { parseBackup } from './backup'
-import { buildTeacherDirectory, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
+import { buildTeacherDirectory, formatTeacherName, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
 import brandIcon from './untus-pro.svg?inline'
 
 type Tab = 'now' | 'search' | 'room' | 'settings'
@@ -99,7 +99,7 @@ function EntryEditor({ entry, onChange, onDelete }: { entry: PlanEntry, onChange
       <Field label="Klasse / Kurs"><input value={entry.className} onChange={e => change('className', e.target.value)} /></Field>
       <Field label="Fach"><input value={entry.subject} onChange={e => change('subject', e.target.value)} /></Field>
       <Field label="Lehrkraft-Kürzel"><input value={entry.teacherCode} onChange={e => change('teacherCode', e.target.value)} /></Field>
-      <Field label="Vollständiger Name (optional)"><input value={entry.teacherName} onChange={e => change('teacherName', e.target.value)} /></Field>
+      <Field label="Name (optional)"><input placeholder="Nachname, Vorname" value={entry.teacherName} onChange={e => change('teacherName', e.target.value)} /></Field>
       <Field label="Raum"><input value={entry.room} onChange={e => change('room', e.target.value)} /></Field>
       <Field label="Typ"><select value={entry.type} onChange={e => change('type', e.target.value)}>{types.map(x => <option key={x}>{x}</option>)}</select></Field>
       <label className="check"><input type="checkbox" checked={!!entry.weekly} onChange={e => onChange({ ...entry, weekly: e.target.checked })} /> Wiederholung ab Datum</label>
@@ -412,7 +412,7 @@ function Teachers({ data, update, setNotice }: SettingsProps) {
         .filter(([code]) => teacherCodeKey(code) !== teacherCode))
       return {
         ...current,
-        teacherNames: { ...teacherNames, [teacherCode]: teacherName.trim() },
+        teacherNames: { ...teacherNames, [teacherCode]: formatTeacherName(teacherName) },
         automaticTeacherCodes: current.automaticTeacherCodes?.filter(code => teacherCodeKey(code) !== teacherCode)
       }
     })
@@ -424,7 +424,7 @@ function Teachers({ data, update, setNotice }: SettingsProps) {
     <p className="muted">Der hier zugeordnete Name gilt für alle Einträge mit diesem Kürzel. Prüfe Namensvorschläge anhand deiner Plandaten.</p>
     <div className="form-grid">
       <Field label="Kürzel"><select value={teacherCode} onChange={e => { setTeacherCode(e.target.value); setTeacherName(data.teacherNames[e.target.value] ?? '') }}><option value="">Kürzel auswählen</option>{codes.map(code => <option key={code}>{code}</option>)}</select></Field>
-      <Field label="Name"><input list="teacher-suggestions" value={teacherName} onChange={e => setTeacherName(e.target.value)} placeholder="Name auswählen oder eingeben"/><datalist id="teacher-suggestions">{suggestions.map(name => <option key={name} value={name}/>)}</datalist></Field>
+      <Field label="Name"><input list="teacher-suggestions" value={teacherName} onChange={e => setTeacherName(e.target.value)} placeholder="Nachname, Vorname"/><datalist id="teacher-suggestions">{suggestions.map(name => <option key={name} value={name}/>)}</datalist></Field>
     </div>
     <button onClick={saveTeacher}>Zuordnung bestätigen</button>
   </section>
