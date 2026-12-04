@@ -14,6 +14,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
 }) {
   const nav = useRef<HTMLElement>(null)
   const buttons = useRef(new Map<T, HTMLButtonElement>())
+  const opticalLabels = useRef(new Map<T, HTMLSpanElement>())
   const segments = useRef<Segment<T>[]>([])
   const drag = useRef<Drag<T> | null>(null)
   const skipClick = useRef(false)
@@ -50,6 +51,10 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
       })
       rail.style.setProperty('--rail-width', `${rail.clientWidth}px`)
       rail.style.setProperty('--rail-height', `${rail.clientHeight}px`)
+      for (const { tab, left, top, width, height } of segments.current) {
+        const label = opticalLabels.current.get(tab)
+        if (label) Object.assign(label.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
+      }
       if (drag.current?.moved) return
       const segment = segments.current.find(item => item.tab === selected)
       if (segment) { position(segment); sizeLens(segment) }
@@ -128,7 +133,17 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
       </filter>
     </defs></svg>}
     <span className="nav-thumb" aria-hidden="true">
-      <span className="nav-thumb-optics" style={map ? { filter: `url(#${filterId})` } : undefined} />
+      <span className="nav-thumb-optics">
+        <span className="nav-thumb-sample" style={map ? { filter: `url(#${filterId})` } : undefined}>
+          {/* This copy is visible only through the lens. The real buttons remain interactive. */}
+          <span className="nav-thumb-scene">
+            {items.map(({ tab, label }) => <span key={tab} className="nav-optical-label"
+              ref={node => { if (node) opticalLabels.current.set(tab, node); else opticalLabels.current.delete(tab) }}>
+              {icon(tab)}<span>{label}</span>
+            </span>)}
+          </span>
+        </span>
+      </span>
     </span>
     {items.map(({ tab, label }) => <button key={tab} type="button"
       ref={button => { if (button) buttons.current.set(tab, button); else buttons.current.delete(tab) }}
