@@ -95,6 +95,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  overflow: hidden;
   background: var(--rail-fill);
   clip-path: inset(0 round 999px);
 }
