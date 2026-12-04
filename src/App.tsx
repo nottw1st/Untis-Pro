@@ -4,6 +4,7 @@ import { exportData, loadData, saveData, sampleData } from './storage'
 import { formatMinutes, layoutDay, mergeShared, minutes, timeBounds } from './weekGrid'
 import { roomLabel, roomMatches } from './roomSearch'
 import { parseBackup } from './backup'
+import { buildTeacherDirectory, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
 import brandIcon from './untus-pro.svg?inline'
 
 type Tab = 'now' | 'search' | 'room' | 'settings'
@@ -39,7 +40,6 @@ const timeToNumber = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(
 const inRange = (entry: PlanEntry, t: string) => timeToNumber(entry.start) <= timeToNumber(t) && timeToNumber(entry.end) > timeToNumber(t)
 const occursOn = (entry: PlanEntry, date: string) => { if (!entry.weekly) return entry.date === date; if (date < entry.date) return false; const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${entry.date}T00:00:00Z`)) / 86400000); return days % (7 * (entry.intervalWeeks || 1)) === 0 }
 const overlaps = (a: PlanEntry, b: PlanEntry) => a.date === b.date && roomMatches(a.room, b.room, true) && a.id !== b.id && timeToNumber(a.start) < timeToNumber(b.end) && timeToNumber(b.start) < timeToNumber(a.end) && a.type !== 'Entfall' && b.type !== 'Entfall' && !(a.teacherCode && b.teacherCode && a.teacherCode.toLowerCase() === b.teacherCode.toLowerCase() && a.subject.toLowerCase() === b.subject.toLowerCase() && a.start===b.start && a.end===b.end)
-const normal = (v: string) => v.toLowerCase().replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ä/g, 'a').replace(/ß/g, 'ss').replace(/ue/g, 'u').replace(/oe/g, 'o').replace(/ae/g, 'a').normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const subjectExplanation = (subject:string) => subject.trim().toLowerCase() === 'f-fw spr' ? 'Französisch in der sprachlichen Fachwelt' : subject.trim().toLowerCase() === 'ilv' ? 'Vorbereitung in der 9. Klasse auf das Überspringen der 11. Klasse' : ''
 const cancelled = (entry: PlanEntry, date: string, all: PlanEntry[]) => entry.type !== 'Entfall' && !!entry.className && all.some(x => !x.archived && x.type === 'Entfall' && occursOn(x,date) && normal(x.className) === normal(entry.className) && x.start <= entry.start && x.end >= entry.end && (!x.subject || normal(x.subject) === normal(entry.subject)) && (!x.teacherCode || normal(x.teacherCode) === normal(entry.teacherCode)))
 function useClock() { const [now,setNow] = useState(() => new Date()); useEffect(() => { const refresh=()=>setNow(new Date()); const timer=setInterval(refresh, 15000); document.addEventListener('visibilitychange',refresh); window.addEventListener('focus',refresh); return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh)} },[]); return now }
@@ -87,7 +87,7 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const update = (updater: (d: AppData) => AppData) => setData(current => { const next = updater(current); saveData(next); return next })
   useEffect(() => { saveData(data) }, [data])
-  const resolvedData = { ...data, entries: data.entries.map(e => !e.teacherName && data.teacherNames[e.teacherCode.toLowerCase()] ? {...e, teacherName:data.teacherNames[e.teacherCode.toLowerCase()], teacherNameIsInferred:!!data.automaticTeacherCodes?.includes(e.teacherCode.toLowerCase())} : e) }
+  const resolvedData = useMemo(() => resolveTeacherNames(data), [data])
   const props = { data: resolvedData, update, notice, setNotice }
   return <div className="app-shell">
     <header className="topbar">
@@ -106,7 +106,7 @@ export default function App() {
         <div className="search-modes" role="group" aria-label="Einstellungsbereich">
           {settingsSections.map(({tab: key, label}) => <button key={key} type="button" className={settingsTab === key ? 'primary' : ''} aria-pressed={settingsTab === key} onClick={() => setSettingsTab(key)}>{label}</button>)}
         </div>
-        {settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} section={settingsTab} />}
+        {settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} rawData={data} section={settingsTab} />}
       </>}
     </main>
   </div>
@@ -156,17 +156,14 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
   const [query, setQuery] = useState(initialQuery); const [date, setDate] = useState(today()); const [time, setTime] = useState('08:30')
   const [mode, setMode] = useState<'now'|'day'|'time'|'week'>(initialQuery ? 'week' : 'now')
   const [selection, setSelection] = useState<
-    { kind: 'teacher'; name: string; code: string } | { kind: 'room' | 'class'; value: string } | null
+    { kind: 'teacher'; teacher: Teacher } | { kind: 'room' | 'class'; value: string } | null
   >(initialQuery ? { kind: 'class', value: initialQuery } : null)
-  const teacher = selection?.kind === 'teacher' ? selection : null
   const needle = normal(query.trim())
+  const directory = useMemo(() => buildTeacherDirectory(data.entries), [data.entries])
   const candidates = useMemo(() => {
-    if (!needle) return []
-    const matches = data.entries.filter(e => !e.archived && !e.teacherIdentityUncertain && (e.teacherName || e.teacherCode) && normal(`${e.teacherName} ${e.teacherCode}`).includes(needle))
-    const unique = new Map<string,{name:string,code:string}>()
-    for (const e of matches) { const code=e.teacherCode.toLowerCase(), name=e.teacherName; const key=name ? `name:${normal(name)}` : `code:${code}`; const old=unique.get(key); if (!old || (!old.code && code)) unique.set(key,{name,code}) }
-    return [...unique.values()].slice(0,10)
-  }, [data.entries, needle])
+    return directory.teachers.filter(teacher => teacherMatches(teacher, query))
+  }, [directory, query])
+  const candidateIds = useMemo(() => new Set(candidates.map(teacher => teacher.id)), [candidates])
   const matchingRooms = useMemo(() => {
     const rooms = data.entries.filter(entry => !entry.archived && roomMatches(entry.room, query)).map(entry => entry.room.trim())
     return [...new Set(rooms)].sort((a, b) =>
@@ -179,8 +176,8 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
     const names = data.entries.filter(entry => !entry.archived && normal(entry.className).includes(needle)).map(entry => entry.className)
     return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).slice(0, 10)
   }, [data.entries, needle])
-  const selectTeacher = (candidate: { name: string; code: string }) => {
-    setSelection({ kind: 'teacher', ...candidate })
+  const selectTeacher = (candidate: Teacher) => {
+    setSelection({ kind: 'teacher', teacher: candidate })
     setQuery(candidate.name || candidate.code)
     setDate(currentDate)
     setMode('week')
@@ -194,14 +191,10 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
   const matches = (entry: PlanEntry) => {
     if (selection?.kind === 'room') return roomMatches(entry.room, selection.value, true)
     if (selection?.kind === 'class') return normal(entry.className) === normal(selection.value)
-    if (teacher) {
-      return !entry.teacherIdentityUncertain && !!(
-        (teacher.code && normal(entry.teacherCode) === normal(teacher.code)) ||
-        (teacher.name && normal(entry.teacherName) === normal(teacher.name))
-      )
-    }
-    return !needle || roomMatches(entry.room, query) ||
-      normal([entry.teacherName, entry.teacherCode, entry.room, entry.className, entry.subject].join(' ')).includes(needle)
+    const teacherId = directory.entryTeacherId(entry)
+    if (selection?.kind === 'teacher') return teacherId === selection.teacher.id
+    return !needle || (!!teacherId && candidateIds.has(teacherId)) || roomMatches(entry.room, query) ||
+      [entry.className, entry.subject].some(value => normal(value).includes(needle))
   }
   const entriesOn = (day:string) => data.entries.filter(e=>!e.archived && occursOn(e,day) && !cancelled(e,day,data.entries) && matches(e)).map(e=>({...e,date:day})).sort((a,b)=>a.start.localeCompare(b.start))
   const results = (entries:PlanEntry[], empty:string) => <div className="card-list">{entries.length ? entries.map(e=><PlanCard key={`${e.id}-${e.date}`} entry={e}/>) : <Empty text={empty}/>}</div>
@@ -227,7 +220,7 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
       aria-label="Lehrkraft, Raum oder Klasse suchen"
     /></label>
     {!selection && matchingRooms.length > 0 && <div className="teacher-suggestions" role="group" aria-label="Raumvorschläge"><span>Räume</span><div>{matchingRooms.map(value => <button type="button" key={value} onClick={() => selectPlan('room', value)}>{roomLabel(value)}</button>)}</div></div>}
-    {!selection && candidates.length>0 && <div className="teacher-suggestions" role="group" aria-label="Lehrkraftvorschläge"><span>Lehrkräfte</span><div>{candidates.map(c=><button key={`${c.name}-${c.code}`} onClick={()=>selectTeacher(c)}>{c.name || c.code}{c.name && c.code ? ` (${c.code})` : ''}</button>)}</div></div>}
+    {!selection && candidates.length>0 && <div className="teacher-suggestions" role="group" aria-label="Lehrkraftvorschläge"><span>Lehrkräfte</span><div>{candidates.slice(0, 10).map(c=><button key={c.id} onClick={()=>selectTeacher(c)}>{c.name || c.code}{c.name && c.code ? ` (${c.code})` : ''}</button>)}</div></div>}
     {!selection && matchingClasses.length > 0 && <div className="teacher-suggestions" role="group" aria-label="Klassenvorschläge"><span>Klassen und Kurse</span><div>{matchingClasses.map(value => <button key={value} type="button" onClick={() => selectPlan('class', value)}>{value}</button>)}</div></div>}
     {selection && <div className="manage-actions"><button className="text-button" onClick={() => { setSelection(null); setQuery('') }}>Auswahl aufheben</button></div>}
     <div className="search-modes" role="group" aria-label="Suchzeitraum">{([['now','Jetzt'],['day','Ganzer Tag'],['time','Datum und Uhrzeit'],['week','Wochenplan']] as const).map(([key,label])=><button key={key} className={mode===key?'primary':''} aria-pressed={mode===key} onClick={()=>setMode(key)}>{label}</button>)}</div>
@@ -236,7 +229,7 @@ function Search({ data, initialQuery }: { data: AppData; initialQuery: string })
     {mode==='now' && <><h3>Jetzt</h3>{results(active,'Für diesen Zeitpunkt ist kein passender Termin eingetragen.')}<h3>Als Nächstes</h3>{results(next,'In den nächsten 14 Tagen ist kein weiterer Termin eingetragen.')}</>}
     {mode==='day' && <><h3>Ganzer Tag · {date}</h3>{results(entriesOn(date),'Für dieses Datum ist kein passender Termin eingetragen.')}</>}
     {mode==='time' && <><h3>Am {date} um {time} Uhr</h3>{results(time ? entriesOn(date).filter(e=>inRange(e,time)):[],'Für diesen Zeitpunkt ist kein passender Termin eingetragen.')}</>}
-    {mode==='week' && <><h3>Wochenplan {selection ? `· ${selection.kind === 'teacher' ? selection.name || selection.code : selection.kind === 'room' ? roomLabel(selection.value) : selection.value}` : ''}</h3><p className="muted">Leere Felder bedeuten: Es liegen keine passenden Plandaten vor.</p>{needle ? <WeekGrid dates={weekDates} results={weekDates.map(entriesOn)} allEntries={data.entries} periodTimes={data.periodTimes}/> : <Empty text="Suche nach einer Lehrkraft, Klasse oder einem Raum, um den Wochenplan zu sehen."/>}<details className="abbreviation-help"><summary>Fachkürzel erklärt</summary><p><strong>SOL</strong> · Selbstorganisiertes Lernen<br/><strong>FW</strong> · Fachwelt, eine Etage für bestimmte Fächer<br/><strong>Spr</strong> · sprachliche Fachwelt; z. B. F-FW Spr: Französisch in der sprachlichen Fachwelt<br/><strong>ILV</strong> · Vorbereitung in der 9. Klasse auf das Überspringen der 11. Klasse<br/><strong>Smd / Swd</strong> · Sport männlich / weiblich<br/><strong>OGTS</strong> · Offene Ganztagsschule</p></details></>}
+    {mode==='week' && <><h3>Wochenplan {selection ? `· ${selection.kind === 'teacher' ? selection.teacher.name || selection.teacher.code : selection.kind === 'room' ? roomLabel(selection.value) : selection.value}` : ''}</h3><p className="muted">Leere Felder bedeuten: Es liegen keine passenden Plandaten vor.</p>{needle ? <WeekGrid dates={weekDates} results={weekDates.map(entriesOn)} allEntries={data.entries} periodTimes={data.periodTimes}/> : <Empty text="Suche nach einer Lehrkraft, Klasse oder einem Raum, um den Wochenplan zu sehen."/>}<details className="abbreviation-help"><summary>Fachkürzel erklärt</summary><p><strong>SOL</strong> · Selbstorganisiertes Lernen<br/><strong>FW</strong> · Fachwelt, eine Etage für bestimmte Fächer<br/><strong>Spr</strong> · sprachliche Fachwelt; z. B. F-FW Spr: Französisch in der sprachlichen Fachwelt<br/><strong>ILV</strong> · Vorbereitung in der 9. Klasse auf das Überspringen der 11. Klasse<br/><strong>Smd / Swd</strong> · Sport männlich / weiblich<br/><strong>OGTS</strong> · Offene Ganztagsschule</p></details></>}
   </>
 }
 
@@ -326,11 +319,11 @@ type SettingsProps = {
   setNotice: (message: string) => void
 }
 
-function Manage({ section, ...props }: SettingsProps & { section: Exclude<SettingsTab, 'import'> }) {
-  if (section === 'backup') return <Backup {...props} />
+function Manage({ section, rawData, ...props }: SettingsProps & { rawData: AppData; section: Exclude<SettingsTab, 'import'> }) {
+  if (section === 'backup') return <Backup {...props} data={rawData} />
   if (section === 'teachers') return <Teachers {...props} />
   if (section === 'times') return <PeriodSettings {...props} />
-  return <EntrySettings {...props} />
+  return <EntrySettings {...props} rawData={rawData} />
 }
 
 function Backup({ data, update, setNotice }: SettingsProps) {
@@ -378,12 +371,35 @@ function Backup({ data, update, setNotice }: SettingsProps) {
 function Teachers({ data, update, setNotice }: SettingsProps) {
   const [teacherCode, setTeacherCode] = useState('')
   const [teacherName, setTeacherName] = useState('')
-  const codes = [...new Set(data.entries.map(e => e.teacherCode.trim().toLowerCase()).filter(Boolean))].sort()
+  const codes = [...new Set(data.entries.map(e => teacherCodeKey(e.teacherCode)).filter(Boolean))].sort()
   const names = [...new Set(data.entries.filter(e => e.type === 'Sprechstunde' && e.teacherName).map(e => e.teacherName))].sort((a,b) => a.localeCompare(b,'de'))
   const suggestions = teacherCode ? names.filter(name => normal(name).slice(0,2) === normal(teacherCode).slice(0,2)) : []
-  return <>
-    <section className="meta-card"><h3>Lehrkraft-Kürzel zuordnen</h3><p className="muted">Die Namensvorschläge beruhen nur auf gleichen Anfangsbuchstaben und können falsch sein. Bitte nur bestätigen, wenn du die Zuordnung kennst.</p><div className="form-grid"><Field label="Kürzel"><select value={teacherCode} onChange={e=>{setTeacherCode(e.target.value);setTeacherName('')}}><option value="">Kürzel auswählen</option>{codes.map(code=><option key={code}>{code}</option>)}</select></Field><Field label="Name"><input list="teacher-suggestions" value={teacherName} onChange={e=>setTeacherName(e.target.value)} placeholder="Name auswählen oder eingeben"/><datalist id="teacher-suggestions">{suggestions.map(name=><option key={name} value={name}/>)}</datalist></Field></div>{teacherCode && <p>Vorschläge: {suggestions.length ? suggestions.join(', ') : 'Keine passenden Anfangsbuchstaben gefunden.'}{data.teacherNames[teacherCode] && ` · Aktuell zugeordnet: ${data.teacherNames[teacherCode]}${data.automaticTeacherCodes?.includes(teacherCode)?' (automatisch)':''}`}</p>}<button onClick={()=>{if(!teacherCode||!teacherName.trim()){setNotice('Bitte Kürzel und Name angeben.');return} update(d=>({...d,teacherNames:{...d.teacherNames,[teacherCode]:teacherName.trim()},automaticTeacherCodes:(d.automaticTeacherCodes||[]).filter(code=>code!==teacherCode)}));setNotice('Lehrkraftzuordnung gespeichert.')}}>Zuordnung bestätigen</button></section>
-  </>
+  function saveTeacher() {
+    if (!teacherCode || !teacherName.trim()) {
+      setNotice('Bitte Kürzel und Name angeben.')
+      return
+    }
+    update(current => {
+      const teacherNames = Object.fromEntries(Object.entries(current.teacherNames)
+        .filter(([code]) => teacherCodeKey(code) !== teacherCode))
+      return {
+        ...current,
+        teacherNames: { ...teacherNames, [teacherCode]: teacherName.trim() },
+        automaticTeacherCodes: current.automaticTeacherCodes?.filter(code => teacherCodeKey(code) !== teacherCode)
+      }
+    })
+    setNotice('Lehrkraftzuordnung gespeichert.')
+  }
+
+  return <section className="meta-card">
+    <h3>Lehrkraft-Kürzel zuordnen</h3>
+    <p className="muted">Der hier zugeordnete Name gilt für alle Einträge mit diesem Kürzel. Prüfe Namensvorschläge anhand deiner Plandaten.</p>
+    <div className="form-grid">
+      <Field label="Kürzel"><select value={teacherCode} onChange={e => { setTeacherCode(e.target.value); setTeacherName(data.teacherNames[e.target.value] ?? '') }}><option value="">Kürzel auswählen</option>{codes.map(code => <option key={code}>{code}</option>)}</select></Field>
+      <Field label="Name"><input list="teacher-suggestions" value={teacherName} onChange={e => setTeacherName(e.target.value)} placeholder="Name auswählen oder eingeben"/><datalist id="teacher-suggestions">{suggestions.map(name => <option key={name} value={name}/>)}</datalist></Field>
+    </div>
+    <button onClick={saveTeacher}>Zuordnung bestätigen</button>
+  </section>
 }
 
 function PeriodSettings({ data, update }: SettingsProps) {
@@ -392,7 +408,7 @@ function PeriodSettings({ data, update }: SettingsProps) {
   </>
 }
 
-function EntrySettings({ data, update, setNotice }: SettingsProps) {
+function EntrySettings({ data, rawData, update, setNotice }: SettingsProps & { rawData: AppData }) {
   const [draft, setDraft] = useState<PlanEntry | null>(null)
   const [filter, setFilter] = useState('')
   const [week, setWeek] = useState(today)
@@ -404,6 +420,7 @@ function EntrySettings({ data, update, setNotice }: SettingsProps) {
   )).sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`)), [data.entries, filter, needle, showArchived])
   const weekDates = week ? datesInWeek(week, 7) : []
   const weekEntries = data.entries.filter(entry => !entry.weekly && weekDates.includes(entry.date))
+  const rawEntries = useMemo(() => new Map(rawData.entries.map(entry => [entry.id, entry])), [rawData.entries])
 
   function changeWeek(action: 'archive' | 'delete') {
     if (action === 'delete' && !confirm(`${weekEntries.length} einmalige Einträge dieser Woche endgültig löschen?`)) return
@@ -449,7 +466,7 @@ function EntrySettings({ data, update, setNotice }: SettingsProps) {
     <label className="check"><input type="checkbox" checked={showArchived} onChange={event => { setShowArchived(event.target.checked); setLimit(30) }} /> Archivierte Einträge anzeigen</label>
     <div className="card-list">{entries.slice(0, limit).map(entry => <div className="manage-entry" key={entry.id}>
       <PlanCard entry={entry} />
-      <div><button onClick={() => { setDraft(entry); window.scrollTo(0, 0) }}>Bearbeiten</button>{showArchived && <button onClick={() => update(current => ({ ...current, entries: current.entries.map(value => value.id === entry.id ? { ...value, archived: false } : value) }))}>Wiederherstellen</button>}<button className="text-button danger" onClick={() => {
+      <div><button onClick={() => { setDraft(rawEntries.get(entry.id) ?? entry); window.scrollTo(0, 0) }}>Bearbeiten</button>{showArchived && <button onClick={() => update(current => ({ ...current, entries: current.entries.map(value => value.id === entry.id ? { ...value, archived: false } : value) }))}>Wiederherstellen</button>}<button className="text-button danger" onClick={() => {
         if (confirm('Diesen Eintrag wirklich lokal löschen?')) update(current => ({ ...current, entries: current.entries.filter(value => value.id !== entry.id) }))
       }}>Löschen</button></div>
     </div>)}</div>
