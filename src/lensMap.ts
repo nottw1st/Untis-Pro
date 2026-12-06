@@ -1,4 +1,4 @@
-export const lensDisplacement = 18
+export const lensDisplacement = 24
 
 export function makeCapsuleMap(width: number, height: number) {
   const canvas = document.createElement('canvas')
@@ -9,7 +9,7 @@ export function makeCapsuleMap(width: number, height: number) {
 
   const image = context.createImageData(width, height)
   const radius = Math.min(width, height) / 2
-  const bevel = Math.min(10, radius * 0.53)
+  const bevel = Math.min(12, radius * 0.56)
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       // Distance and direction from the capsule's horizontal center line.
