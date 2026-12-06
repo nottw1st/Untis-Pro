@@ -52,7 +52,9 @@
   border-radius: 999px;
   background: transparent;
 }
-.app-nav button:is(.active, :hover, :active, :focus) { background: transparent; }
+.app-nav button:is(.active, :hover, :active, :focus), [data-theme="dark"] .app-nav button {
+  background: transparent;
+}
 .app-nav button > * { position: relative; z-index: 2; }
 .app-nav button:focus-visible { outline: none; }
 .app-nav button:focus-visible::after {
