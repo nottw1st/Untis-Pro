@@ -17,7 +17,7 @@
   overflow: visible;
   border-radius: 999px;
   background: var(--rail-fill);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -77,7 +77,7 @@
 .app-nav button.active, .app-nav[data-dragging="true"] button { cursor: grab; }
 .app-nav[data-dragging="true"] button { cursor: grabbing; }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-glass="off"]) .app-nav button[aria-current="page"] { touch-action: none; }
+  :root:not([data-glass="off"]) .app-nav button[aria-current="page"] { touch-action: pinch-zoom; }
 }
 
 .nav-thumb-optics { display: none; }
@@ -117,7 +117,7 @@
   inset: 0;
   border-radius: 999px;
   background: var(--rail-reflection), var(--rail-fill);
-  opacity: .73;
+  opacity: .61;
 }
 .app-nav .nav-optical-label {
   position: absolute;
@@ -147,10 +147,12 @@
   inset: 1px;
   z-index: 1;
   border-radius: inherit;
-  background: radial-gradient(ellipse 32% 28% at var(--lens-light-x, 45%) var(--lens-light-y, 0%),
-    rgb(255 255 255 / 43%), transparent),
-    radial-gradient(ellipse 29% 14% at calc(100% - var(--lens-light-x, 45%)) 100%,
-      rgb(197 215 255 / 18%), transparent);
+  background:
+    radial-gradient(ellipse 42% 13% at var(--lens-light-x, 45%) var(--lens-light-y, 0%),
+      rgb(255 250 245 / 48%), rgb(255 251 246 / 14%) 58%, transparent),
+    radial-gradient(ellipse 36% 12% at calc(100% - var(--lens-light-x, 45%)) 99%,
+      rgb(217 221 248 / 22%), transparent),
+    radial-gradient(ellipse 15% 50% at 0% 61%, rgb(240 226 208 / 10%), transparent);
 }
 :root:not([data-glass="off"]) .app-nav[data-dragging="true"] .nav-thumb {
   box-shadow: 0 6px 14px rgb(20 13 32 / 22%);

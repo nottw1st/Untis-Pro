@@ -175,8 +175,8 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
       const x = (event.clientX - box.left) / box.width
       const y = (event.clientY - box.top) / box.height
       if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
-        position(segment, [segment.left - 4 + (x - .5) * 10, segment.top - 3 + (y - .5) * 8,
-          segment.width + 8, segment.height + 6, 12 + x * 76, -6 + y * 22])
+        position(segment, [segment.left - 6 + (x - .5) * 10, segment.top - 5 + (y - .5) * 8,
+          segment.width + 12, segment.height + 10, 12 + x * 76, -5 + y * 18])
       } else {
         position(segment)
       }
