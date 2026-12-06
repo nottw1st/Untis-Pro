@@ -1,4 +1,4 @@
-import { type ChangeEvent, type PointerEvent, useEffect, useMemo, useState } from 'react'
+import { type ChangeEvent, useEffect, useMemo, useState } from 'react'
 import { emptyEntry, type AppData, type EntryType, type PlanEntry, types } from './types'
 import { exportData, loadData, saveData, sampleData } from './storage'
 import { formatMinutes, layoutDay, mergeShared, minutes, timeBounds } from './weekGrid'
@@ -28,12 +28,6 @@ const settingsSections: { tab: SettingsTab; label: string }[] = [
   { tab: 'teachers', label: 'Lehrkräfte' },
   { tab: 'times', label: 'Stundenzeiten' }
 ]
-
-function moveGlassLight(event: PointerEvent<HTMLElement>) {
-  if (event.pointerType === 'touch') return
-  const header = event.currentTarget
-  header.style.setProperty('--glint-x', `${event.clientX - header.getBoundingClientRect().left}px`)
-}
 
 function AppIcon({ kind }: { kind: Tab }) {
   const paths: Record<Tab, React.ReactNode> = {
@@ -146,8 +140,7 @@ export default function App() {
   const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const props = { data: resolvedData, update, notice, setNotice }
   return <div className="app-shell">
-    <header className="topbar" onPointerMove={appearance.glass ? moveGlassLight : undefined}
-      onPointerLeave={event => event.currentTarget.style.removeProperty('--glint-x')}>
+    <header className="topbar">
       <div className="brand"><img className="brand-mark" src={brandIcon} alt="" width="44" height="44" /><h1>Untis <span>Pro</span></h1></div>
       <LiquidNavigation items={navigation} selected={tab} glass={appearance.glass} icon={key => <AppIcon kind={key} />}
         onSelect={key => { if (key === 'room' && tab !== 'room') setRoomCheck(null); setTab(key) }} />

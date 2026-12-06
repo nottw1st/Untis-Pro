@@ -42,28 +42,11 @@ body {
   grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
   gap: 1rem;
   padding: .68rem .85rem;
-  color: inherit;
-  border: 1px solid var(--glass-rim);
+  color: var(--nav-ink);
+  border: 1px solid var(--nav-outline);
   border-radius: 1.65rem;
-  background: var(--glass-solid);
-  box-shadow: 0 10px 32px var(--glass-shadow);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  :root:not([data-glass="off"]) .topbar {
-    background: linear-gradient(150deg, var(--glass-hover), transparent 58%), var(--glass-tint);
-    -webkit-backdrop-filter: blur(24px) saturate(165%);
-    backdrop-filter: blur(24px) saturate(165%);
-    box-shadow: inset 0 1px 0 var(--glass-rim), 0 10px 32px var(--glass-shadow);
-  }
-  :root:not([data-glass="off"]) .topbar::before {
-    position: absolute;
-    inset: 0 1.2rem auto;
-    height: 1px;
-    content: '';
-    pointer-events: none;
-    background: radial-gradient(ellipse 9rem 2px at var(--glint-x, 27%) center, var(--glass-glint), transparent);
-  }
+  background: var(--nav-frame);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 9%);
 }
 
 .brand { gap: .75rem; white-space: nowrap; padding-inline: .2rem; }
@@ -77,25 +60,25 @@ body {
   box-shadow: 0 4px 10px rgb(54 31 105 / 21%);
 }
 .brand h1 { font-size: 1.27rem; font-weight: 780; letter-spacing: -.05em; }
-.brand h1 span { color: #6a479b; font-weight: 640; }
+.brand h1 span { font-weight: 640; }
 
 .app-nav, .search-modes {
   display: flex;
   align-items: stretch;
   gap: .2rem;
   padding: .25rem;
-  border: 1px solid rgb(94 61 147 / 10%);
+  border: 1px solid var(--nav-outline);
   border-radius: 1.25rem;
-  background: var(--glass-rail);
-  box-shadow: inset 0 1px 2px rgb(52 27 94 / 4%);
+  background: var(--nav-rail);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 5%);
 }
-.app-nav button, .app-nav .nav-optical-label, .search-modes button {
+.app-nav button, .search-modes button {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: .4rem;
   padding: .48rem .7rem;
-  color: #544762;
+  color: var(--nav-ink);
   font-size: .875rem;
   border: 1px solid transparent;
   border-radius: .98rem;
@@ -103,13 +86,17 @@ body {
   box-shadow: none;
 }
 .app-nav svg, .search-box svg, .today-clock svg { width: 1.2rem; height: 1.2rem; flex: none; }
-.search-modes button.primary {
-  color: var(--violet-dark);
-  background: linear-gradient(160deg, #fff, #f0e9fc);
-  border-color: rgb(255 255 255 / 95%);
-  box-shadow: 0 2px 6px rgb(53 33 90 / 12%), inset 0 1px 0 #fff;
+.search-modes button.primary, [data-theme="dark"] .search-modes button.primary {
+  color: var(--nav-ink);
+  background: var(--nav-selection);
+  border-color: var(--nav-outline);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
 }
-.search-modes button:not(.primary):hover { background: var(--glass-hover); }
+.search-modes button:not(.primary):hover, [data-theme="dark"] .search-modes button:not(.primary):hover {
+  background: var(--nav-selection);
+  border-color: transparent;
+}
+.search-modes button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 .content { max-width: 72rem; padding: clamp(1.75rem, 5vw, 3.75rem) 0 4rem; }
 h2 { font-size: clamp(1.85rem, 4vw, 2.85rem); font-weight: 760; line-height: 1.06; letter-spacing: -.055em; }
@@ -209,7 +196,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 @media (max-width: 42rem) {
   .app-shell { padding-inline: .7rem; }
   .topbar { grid-template-columns: minmax(0, 1fr); gap: .7rem; border-radius: 1.3rem; padding: .65rem; }
-  .app-nav button, .app-nav .nav-optical-label { flex-direction: column; gap: .2rem; padding: .38rem .1rem; font-size: clamp(.65rem, 2.4vw, .8rem); }
+  .app-nav button { flex-direction: column; gap: .2rem; padding: .38rem .1rem; font-size: clamp(.65rem, 2.4vw, .8rem); }
   .today-heading { display: flex; align-items: flex-start; }
   .today-clock { padding: .5rem .65rem; }
   .lesson-overview { grid-template-columns: 1fr; }
@@ -217,11 +204,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
-  :root:not([data-glass="off"]) .topbar::before { --glint-x: 27% !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root:not([data-glass="off"]) .topbar { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :root:not([data-glass="off"]) .topbar::before { display: none; }
 }
 
 .overview-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1.15rem; }
@@ -340,15 +324,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   background: radial-gradient(ellipse 48rem 30rem at 5% 0%, #282046 0%, transparent 76%),
     radial-gradient(ellipse 34rem 28rem at 95% 4%, #202c43 0%, transparent 73%), #101019;
 }
-[data-theme="dark"] .brand h1 span { color: #c3a5ff; }
 [data-theme="dark"] .brand-mark { border-color: #ad91de55; }
-[data-theme="dark"] .app-nav button, [data-theme="dark"] .search-modes button { color: var(--ink-secondary); }
-[data-theme="dark"] .search-modes button.primary { color: #f9f2ff; background: var(--glass-active); border-color: var(--glass-rim); box-shadow: inset 0 1px 0 #f4e3ff2b, 0 3px 10px #08061155; }
 [data-theme="dark"] .lesson-panel, [data-theme="dark"] .lesson-panel.next { background: linear-gradient(150deg, #2b243b, #1d192a 75%); border-color: var(--line); box-shadow: 0 10px 28px var(--glass-shadow); }
 [data-theme="dark"] .lesson-panel.next { background: linear-gradient(150deg, #262a3e, #1e1b2c 80%); }
 [data-theme="dark"] .today-clock { color: var(--violet-dark); background: #2b2540; border-color: var(--glass-rim); }
 [data-theme="dark"] :is(button:not(.text-button), .file-button, .dropzone, .room-status) { background-color: var(--surface-raised); }
-[data-theme="dark"] :is(.app-nav button, .search-modes button) { background-color: transparent; }
+[data-theme="dark"] .search-modes button:not(.primary, :hover) { background-color: transparent; }
 [data-theme="dark"] button:hover { border-color: #8d78b0; background-color: #322944; }
 [data-theme="dark"] button.primary:not(.search-modes button) { background: #c8b0fb; border-color: #c8b0fb; color: #241a37; }
 [data-theme="dark"] :is(.field input, .field select, .period-row input, .search-box) { background-color: var(--surface-input); color: #f2ecff; border-color: var(--line); }

@@ -4,6 +4,11 @@ export function resistLensPull(distance: number, limit: number) {
   return distance / (1 + Math.abs(distance) / limit)
 }
 
+export function stretchLens(top: number, height: number, pull: number) {
+  const growth = resistLensPull(Math.abs(pull), 55) * Math.min(.95, height / 55)
+  return [top - growth / 2, height + growth] as const
+}
+
 export function createLensSpring(paint: (pose: LensPose) => void) {
   let pose: LensPose = [0, 0, 0, 0, 50, 0]
   let target = pose

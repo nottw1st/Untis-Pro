@@ -1,7 +1,7 @@
-import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { lensDisplacement, makeCapsuleMap } from './lensMap'
-import { createLensSpring, resistLensPull, type LensPose } from './lensSpring'
+import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { createLensSpring, resistLensPull, stretchLens, type LensPose } from './lensSpring'
 import { listenForTouchDrag } from './touchDrag'
+import { createWaterLens } from './waterLens'
 
 type Item<T extends string> = { tab: T; label: string }
 type Segment<T> = { tab: T; left: number; top: number; width: number; height: number }
@@ -16,18 +16,16 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
   onSelect: (tab: T) => void
 }) {
   const nav = useRef<HTMLElement>(null)
+  const water = useRef<HTMLCanvasElement>(null)
+  const optics = useRef<ReturnType<typeof createWaterLens>>(undefined)
+  const lastPose = useRef<LensPose>(null)
   const buttons = useRef(new Map<T, HTMLButtonElement>())
-  const opticalLabels = useRef(new Map<T, HTMLSpanElement>())
   const segments = useRef<Segment<T>[]>([])
   const drag = useRef<Drag<T> | null>(null)
   const spring = useRef<ReturnType<typeof createLensSpring>>(null)
   const reduceMotion = useRef<MediaQueryList>(null)
   const skipClick = useRef(false)
   const [hoverTab, setHoverTab] = useState<T | null>(null)
-  const [lensSize, setLensSize] = useState({ width: 0, height: 0 })
-  const { width, height } = lensSize
-  const filterId = `${useId()}-${width}-${height}`
-  const map = useMemo(() => glass && width > 0 && height > 0 ? makeCapsuleMap(width, height) : undefined, [glass, width, height])
 
   function position(segment: Segment<T>, pose: LensPose = [segment.left, segment.top, segment.width, segment.height, 45, 0]) {
     spring.current?.move(pose, !glass || reduceMotion.current?.matches)
@@ -38,20 +36,55 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     if (!rail) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const animation = createLensSpring(pose => {
+      lastPose.current = pose
       lensProperties.forEach((property, i) => {
         rail.style.setProperty(property, `${pose[i].toFixed(2)}${i < 4 ? 'px' : '%'}`)
       })
+      optics.current?.paint(pose, Boolean(drag.current?.moved) && !motion.matches)
     })
     spring.current = animation
     reduceMotion.current = motion
     return () => animation.stop()
   }, [])
 
-  function sizeLens(segment: Segment<T>) {
-    const width = Math.round(segment.width)
-    const height = Math.round(segment.height)
-    setLensSize(size => size.width === width && size.height === height ? size : { width, height })
-  }
+  useLayoutEffect(() => {
+    const rail = nav.current
+    const canvas = water.current
+    if (!rail || !canvas || !glass) return
+    const sync = () => {
+      const lens = optics.current
+      if (!lens) return
+      lens.sync(rail, buttons.current.values())
+      if (lastPose.current) lens.paint(lastPose.current, Boolean(drag.current?.moved) && !reduceMotion.current?.matches)
+    }
+    const open = () => {
+      optics.current = createWaterLens(canvas)
+      rail.toggleAttribute('data-refraction', Boolean(optics.current))
+      sync()
+    }
+    const lose = (event: Event) => {
+      event.preventDefault()
+      optics.current = undefined
+      rail.removeAttribute('data-refraction')
+    }
+    canvas.addEventListener('webglcontextlost', lose)
+    canvas.addEventListener('webglcontextrestored', open)
+    open()
+    const palette = new MutationObserver(sync)
+    palette.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    const layout = new ResizeObserver(sync)
+    layout.observe(rail)
+    buttons.current.forEach(button => layout.observe(button))
+    return () => {
+      layout.disconnect()
+      palette.disconnect()
+      canvas.removeEventListener('webglcontextlost', lose)
+      canvas.removeEventListener('webglcontextrestored', open)
+      optics.current?.dispose()
+      optics.current = undefined
+      rail.removeAttribute('data-refraction')
+    }
+  }, [glass, items])
 
   useLayoutEffect(() => {
     const rail = nav.current
@@ -63,15 +96,9 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
         return button ? [{ tab, left: button.left - box.left - rail.clientLeft,
           top: button.top - box.top - rail.clientTop, width: button.width, height: button.height }] : []
       })
-      rail.style.setProperty('--rail-width', `${rail.clientWidth}px`)
-      rail.style.setProperty('--rail-height', `${rail.clientHeight}px`)
-      for (const { tab, left, top, width, height } of segments.current) {
-        const label = opticalLabels.current.get(tab)
-        if (label) Object.assign(label.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
-      }
       if (drag.current?.moved) return
       const segment = segments.current.find(item => item.tab === selected)
-      if (segment) { position(segment); sizeLens(segment) }
+      if (segment) position(segment)
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -115,17 +142,17 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
       gesture.moved = true
       skipClick.current = true
       capture?.()
-      sizeLens(gesture.segment)
+      if (lastPose.current && !reduceMotion.current?.matches) optics.current?.paint(lastPose.current, true)
     }
     const { x, overflow = 0, target } = dragPosition(gesture, clientX)
     const segment = gesture.segment
     if (glass && !reduceMotion.current?.matches) {
       const pullY = resistLensPull(clientY - gesture.y, 52)
       const pullX = resistLensPull(overflow, 24)
-      const stretchY = Math.abs(pullY) * .55
-      const stretchX = resistLensPull(Math.abs(clientX - gesture.x), 18) * .65 - stretchY * .48
-      position(segment, [x + pullX - stretchX / 2, segment.top + pullY - stretchY / 2,
-        segment.width + stretchX, segment.height + stretchY, 45 + resistLensPull(clientX - gesture.x, 33), 4 + pullY * .30])
+      const [top, height] = stretchLens(segment.top, segment.height, clientY - gesture.y)
+      const stretchX = resistLensPull(Math.abs(clientX - gesture.x), 18) * .65 - (height - segment.height) * .47
+      position(segment, [x + pullX - stretchX / 2, top,
+        segment.width + stretchX, height, 45 + resistLensPull(clientX - gesture.x, 33), 4 + pullY * .30])
     } else {
       position(segment, [x, segment.top, segment.width, segment.height, 45, 0])
     }
@@ -138,11 +165,11 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     if (!gesture || gesture.pointerId !== pointerId) return false
     drag.current = null
     if (!gesture.moved) return false
+    if (lastPose.current) optics.current?.paint(lastPose.current, false)
     const target = clientX === undefined ? segments.current.find(item => item.tab === selected) : dragPosition(gesture, clientX).target
     setHoverTab(null)
     if (target) {
       position(target)
-      sizeLens(target)
       if (clientX !== undefined && target.tab !== selected) onSelect(target.tab)
     }
     return true
@@ -175,7 +202,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
       const x = (event.clientX - box.left) / box.width
       const y = (event.clientY - box.top) / box.height
       if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
-        position(segment, [segment.left - 6 + (x - .5) * 10, segment.top - 5 + (y - .5) * 8,
+        position(segment, [segment.left - 6 + (x - .5) * 10, segment.top - 5,
           segment.width + 12, segment.height + 10, 12 + x * 76, -5 + y * 18])
       } else {
         position(segment)
@@ -203,25 +230,8 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
       event.preventDefault()
       event.stopPropagation()
     }}>
-    {map && <svg className="nav-filter" width="0" height="0" aria-hidden="true"><defs>
-      <filter id={filterId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feImage href={map} preserveAspectRatio="none" result="bend" />
-        <feDisplacementMap in="SourceGraphic" in2="bend" scale={lensDisplacement} xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs></svg>}
-    <span className="nav-thumb" aria-hidden="true">
-      <span className="nav-thumb-optics">
-        <span className="nav-thumb-sample" style={map ? { filter: `url(#${filterId})` } : undefined}>
-          {/* This copy is visible only through the lens. The real buttons remain interactive. */}
-          <span className="nav-thumb-scene">
-            {items.map(({ tab, label }) => <span key={tab} className="nav-optical-label"
-              ref={node => { if (node) opticalLabels.current.set(tab, node); else opticalLabels.current.delete(tab) }}>
-              {icon(tab)}<span>{label}</span>
-            </span>)}
-          </span>
-        </span>
-      </span>
-    </span>
+    <span className="nav-thumb" aria-hidden="true" />
+    {glass && <canvas ref={water} className="nav-water" aria-hidden="true" />}
     {items.map(({ tab, label }) => <button key={tab} type="button"
       ref={button => { if (button) buttons.current.set(tab, button); else buttons.current.delete(tab) }}
       className={tab === (hoverTab ?? selected) ? 'active' : ''} aria-current={tab === selected ? 'page' : undefined}
