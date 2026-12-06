@@ -1,6 +1,6 @@
 import type { LensPose } from './lensSpring'
 
-const margin = 40
+const margin = 48
 
 const vertexShader = `
 attribute vec2 a_position;
@@ -167,11 +167,14 @@ export function createWaterLens(canvas: HTMLCanvasElement) {
       const width = rail.clientWidth
       const height = rail.clientHeight
       if (!width || !height) return
-      const density = Math.min(window.devicePixelRatio || 1, 2)
+      // Supersample the curved rim even on 1× screens. The magnified lettering
+      // needs its own higher-resolution texture during refraction.
+      const density = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5))
+      const labelDensity = Math.min(4, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(width, height))
       const outputWidth = width + margin * 2
       const outputHeight = height + margin * 2
-      labels.width = Math.ceil(width * density)
-      labels.height = Math.ceil(height * density)
+      labels.width = Math.ceil(width * labelDensity)
+      labels.height = Math.ceil(height * labelDensity)
       context.setTransform(labels.width / width, 0, 0, labels.height / height, 0, 0)
       drawLabels(context, rail, buttons)
       canvas.width = Math.ceil(outputWidth * density)

@@ -5,7 +5,7 @@ import { createWaterLens } from './waterLens'
 
 type Item<T extends string> = { tab: T; label: string }
 type Segment<T> = { tab: T; left: number; top: number; width: number; height: number }
-type Drag<T> = { pointerId: number | null; x: number; y: number; segment: Segment<T>; moved: boolean; canPull: boolean }
+type Drag<T> = { pointerId: number | null; x: number; y: number; segment: Segment<T>; railHeight: number; moved: boolean; canPull: boolean }
 const lensProperties = ['--lens-x', '--lens-y', '--lens-width', '--lens-height', '--lens-light-x', '--lens-light-y']
 
 export function LiquidNavigation<T extends string>({ items, selected, glass, icon, onSelect }: {
@@ -27,8 +27,10 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
   const skipClick = useRef(false)
   const [hoverTab, setHoverTab] = useState<T | null>(null)
 
-  function position(segment: Segment<T>, pose: LensPose = [segment.left, segment.top, segment.width, segment.height, 45, 0]) {
-    spring.current?.move(pose, !glass || reduceMotion.current?.matches)
+  function position(segment: Segment<T>, pose?: LensPose) {
+    const extra = glass ? 4 : 0
+    spring.current?.move(pose ?? [segment.left, segment.top - extra / 2, segment.width, segment.height + extra, 45, 0],
+      !glass || reduceMotion.current?.matches)
   }
 
   useLayoutEffect(() => {
@@ -96,7 +98,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
         return button ? [{ tab, left: button.left - box.left - rail.clientLeft,
           top: button.top - box.top - rail.clientTop, width: button.width, height: button.height }] : []
       })
-      if (drag.current?.moved) return
+      if (drag.current) return
       const segment = segments.current.find(item => item.tab === selected)
       if (segment) position(segment)
     }
@@ -114,7 +116,13 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     const segment = segments.current.find(item => buttons.current.get(item.tab) === button)
     if (!segment) return false
     const canPull = glass && !reduceMotion.current?.matches && segment.tab === selected
-    drag.current = { pointerId, x, y, segment, moved: false, canPull }
+    const railHeight = nav.current?.offsetHeight ?? segment.height
+    drag.current = { pointerId, x, y, segment, railHeight, moved: false, canPull }
+    if (glass && !reduceMotion.current?.matches) {
+      const [top, height] = stretchLens(segment.top, segment.height, 0, railHeight)
+      spring.current?.press()
+      position(segment, [segment.left - 4, top, segment.width + 8, height, 45, 0])
+    }
     return true
   }
 
@@ -137,7 +145,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     if (!gesture.moved) {
       const horizontal = Math.abs(clientX - gesture.x)
       const vertical = Math.abs(clientY - gesture.y)
-      if (!gesture.canPull && vertical >= 6 && vertical >= horizontal) drag.current = null
+      if (!gesture.canPull && vertical >= 6 && vertical >= horizontal) return finish(pointerId)
       if (gesture.canPull ? Math.max(horizontal, vertical) < 5 : horizontal < 6 || horizontal <= vertical) return false
       gesture.moved = true
       skipClick.current = true
@@ -149,12 +157,13 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     if (glass && !reduceMotion.current?.matches) {
       const pullY = resistLensPull(clientY - gesture.y, 52)
       const pullX = resistLensPull(overflow, 24)
-      const [top, height] = stretchLens(segment.top, segment.height, clientY - gesture.y)
-      const stretchX = resistLensPull(Math.abs(clientX - gesture.x), 18) * .65 - (height - segment.height) * .47
+      const [top, height] = stretchLens(segment.top, segment.height, clientY - gesture.y, gesture.railHeight)
+      const stretchX = 8 + resistLensPull(Math.abs(clientX - gesture.x), 18) * .65 - (height - gesture.railHeight - 10) * .47
       position(segment, [x + pullX - stretchX / 2, top,
         segment.width + stretchX, height, 45 + resistLensPull(clientX - gesture.x, 33), 4 + pullY * .30])
     } else {
-      position(segment, [x, segment.top, segment.width, segment.height, 45, 0])
+      const extra = glass ? 4 : 0
+      position(segment, [x, segment.top - extra / 2, segment.width, segment.height + extra, 45, 0])
     }
     setHoverTab(target.tab)
     return true
@@ -164,7 +173,11 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     const gesture = drag.current
     if (!gesture || gesture.pointerId !== pointerId) return false
     drag.current = null
-    if (!gesture.moved) return false
+    if (!gesture.moved) {
+      const active = segments.current.find(item => item.tab === selected)
+      if (active) position(active)
+      return false
+    }
     if (lastPose.current) optics.current?.paint(lastPose.current, false)
     const target = clientX === undefined ? segments.current.find(item => item.tab === selected) : dragPosition(gesture, clientX).target
     setHoverTab(null)
@@ -202,8 +215,8 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
       const x = (event.clientX - box.left) / box.width
       const y = (event.clientY - box.top) / box.height
       if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
-        position(segment, [segment.left - 6 + (x - .5) * 10, segment.top - 5,
-          segment.width + 12, segment.height + 10, 12 + x * 76, -5 + y * 18])
+        position(segment, [segment.left - 6 + (x - .5) * 10, segment.top - 7,
+          segment.width + 12, segment.height + 14, 12 + x * 76, -5 + y * 18])
       } else {
         position(segment)
       }
@@ -218,7 +231,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     }}
     onPointerMove={movePointer} onPointerUp={event => finish(event.pointerId, event.clientX)}
     onPointerLeave={event => {
-      if (drag.current?.moved) return
+      if (drag.current?.moved || drag.current?.pointerId === null) return
       finish(event.pointerId)
       const segment = segments.current.find(item => item.tab === selected)
       if (segment) position(segment)

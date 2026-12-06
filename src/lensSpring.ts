@@ -4,8 +4,9 @@ export function resistLensPull(distance: number, limit: number) {
   return distance / (1 + Math.abs(distance) / limit)
 }
 
-export function stretchLens(top: number, height: number, pull: number) {
-  const growth = resistLensPull(Math.abs(pull), 55) * Math.min(.95, height / 55)
+export function stretchLens(top: number, height: number, pull: number, railHeight: number) {
+  const pressedGrowth = Math.max(0, railHeight + 10 - height)
+  const growth = pressedGrowth + resistLensPull(Math.abs(pull), 48) * .72
   return [top - growth / 2, height + growth] as const
 }
 
@@ -46,13 +47,18 @@ export function createLensSpring(paint: (pose: LensPose) => void) {
   }
 
   return {
+    press() {
+      // A quick tap can end before the first frame. Keep its impulse centered.
+      velocity[1] -= 210
+      velocity[3] += 420
+    },
     move(next: LensPose, immediate = false) {
       target = next
       if (immediate || !pose[2]) {
         stop()
         pose = [...target]
         paint(pose)
-      } else if (!frame && pose.some((value, i) => Math.abs(value - target[i]) >= .05)) {
+      } else if (!frame && pose.some((value, i) => Math.abs(value - target[i]) >= .05 || velocity[i] !== 0)) {
         frame = requestAnimationFrame(tick)
       }
     },
