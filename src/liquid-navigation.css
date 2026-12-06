@@ -89,7 +89,7 @@
   background: transparent;
   box-shadow: 0 2px 6px rgb(0 0 0 / 17%);
 }
-:root:not([data-glass="off"]) .app-nav:not([data-refraction]) .nav-thumb {
+:root:not([data-glass="off"]) .app-nav:where(:not([data-refraction])) .nav-thumb {
   background: radial-gradient(ellipse 42% 18% at var(--lens-light-x, 45%) var(--lens-light-y, 0%),
     rgb(255 255 255 / 55%), transparent);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 32%), inset 0 -2px 3px rgb(0 0 0 / 18%),
@@ -101,7 +101,10 @@
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .app-nav[data-refraction] .nav-water { display: none; }
-  :root .app-nav .nav-thumb { background: var(--nav-selection); box-shadow: inset 0 0 0 1px var(--nav-outline); }
+  :root:not([data-glass="off"]) .app-nav .nav-thumb {
+    background: var(--nav-selection);
+    box-shadow: inset 0 0 0 1px var(--nav-outline);
+  }
 }
 @media (forced-colors: active) {
   .app-nav .nav-thumb { border: 1px solid Highlight; }
