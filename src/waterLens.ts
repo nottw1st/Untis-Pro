@@ -63,8 +63,14 @@ void main() {
   float crest = exp(-crestOffset * crestOffset);
   float skirt = exp(-skirtOffset * skirtOffset);
   float reflection = min(.83, fresnel * (.35 + top * .56 + bottom * .32) + crest * (.13 + top * .42 + bottom * .25));
-  material *= 1. - skirt * (.095 + .12 * bottom);
+  // On white, the bright reflection disappears into the rail. Put the
+  // refracted shadow at the outer contour so the full silhouette stays visible.
+  float daylight = smoothstep(.45, .9, u_tones.x);
+  float outerEdge = exp(-depth * depth / .82);
+  material *= 1. - skirt * (.095 + .12 * bottom) * (1. - .72 * daylight);
   material = mix(material, 1., reflection);
+  material *= 1. - daylight * outerEdge * (.31 + .09 * bottom - .07 * top);
+  material = mix(material, 1., daylight * crest * (.45 + .35 * top));
   material = mix(material, u_tones.z, ink);
   float alpha = smoothstep(-.7, .7, depth) * mix(.91, 1., u_held);
   gl_FragColor = vec4(vec3(material), alpha);
