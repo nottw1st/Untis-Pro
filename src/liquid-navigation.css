@@ -1,30 +1,6 @@
-@property --lens-x {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --lens-y {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --lens-width {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --lens-height {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
 .app-nav {
   --lens-zoom: 1.025;
   --lens-stack: 1;
-  --lens-stretch: 0px;
-  --lens-compression: 0px;
-  --snap-motion: 360ms cubic-bezier(.2, .82, .25, 1.12);
   --rail-fill: #ede6f5;
   --rail-reflection: linear-gradient(128deg, transparent 7%, var(--rail-light) 20%, transparent 36%,
     var(--rail-cool) 51%, var(--rail-warm) 69%, transparent 85%);
@@ -61,24 +37,17 @@
 .nav-filter { position: absolute; pointer-events: none; }
 
 .app-nav .nav-thumb {
-  --lens-x: calc(var(--thumb-x, 0px) - var(--lens-stretch) / 2);
-  --lens-y: calc(var(--thumb-y, 0px) + var(--lens-compression) / 2);
-  --lens-width: calc(var(--thumb-width, 0px) + var(--lens-stretch));
-  --lens-height: calc(var(--thumb-height, 0px) - var(--lens-compression));
   position: absolute;
-  left: var(--lens-x);
-  top: var(--lens-y);
-  width: var(--lens-width);
-  height: var(--lens-height);
+  left: var(--lens-x, 0px);
+  top: var(--lens-y, 0px);
+  width: var(--lens-width, 0px);
+  height: var(--lens-height, 0px);
   border-radius: 999px;
   background: var(--thumb-flat);
   box-shadow: inset 0 0 0 1px var(--thumb-flat-outline);
   pointer-events: none;
-  transition: --lens-x var(--snap-motion), --lens-y var(--snap-motion), --lens-width var(--snap-motion),
-    --lens-height var(--snap-motion), box-shadow 180ms ease;
+  transition: box-shadow 180ms ease;
 }
-
-.app-nav[data-dragging="true"] .nav-thumb { transition: box-shadow 180ms ease; }
 
 .app-nav button {
   position: relative;
@@ -107,6 +76,9 @@
 .app-nav button:not(.active):hover, [data-theme="dark"] .app-nav button:not(.active):hover { color: var(--rail-color); }
 .app-nav button.active, .app-nav[data-dragging="true"] button { cursor: grab; }
 .app-nav[data-dragging="true"] button { cursor: grabbing; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-glass="off"]) .app-nav button[aria-current="page"] { touch-action: none; }
+}
 
 .nav-thumb-optics { display: none; }
 
@@ -114,7 +86,7 @@
 :root:not([data-glass="off"]) .nav-thumb {
   z-index: var(--lens-stack);
   background: transparent;
-  box-shadow: 0 3px 8px rgb(34 23 48 / 18%);
+  box-shadow: 0 2px 6px rgb(20 13 32 / 19%);
 }
 :root:not([data-glass="off"]) .nav-thumb-optics {
   display: block;
@@ -122,8 +94,11 @@
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
-  background: var(--rail-fill);
   clip-path: inset(0 round 999px);
+}
+.app-nav[data-dragging="true"] .nav-thumb-optics {
+  -webkit-backdrop-filter: blur(1.8px) saturate(115%);
+  backdrop-filter: blur(1.8px) saturate(115%);
 }
 .nav-thumb-sample { position: absolute; inset: 0; }
 .nav-thumb-scene {
@@ -132,10 +107,17 @@
   top: calc(0px - var(--lens-y));
   width: var(--rail-width);
   height: var(--rail-height);
-  background: var(--rail-reflection), var(--rail-fill);
   transform: scale(var(--lens-zoom));
   transform-origin: calc(var(--lens-x) + var(--lens-width) / 2) calc(var(--lens-y) + var(--lens-height) / 2);
   transition: transform 230ms ease-out;
+}
+.nav-thumb-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--rail-reflection), var(--rail-fill);
+  opacity: .73;
 }
 .app-nav .nav-optical-label {
   position: absolute;
@@ -146,10 +128,8 @@
   white-space: nowrap;
 }
 :root:not([data-glass="off"]) .app-nav[data-dragging="true"] {
-  --lens-zoom: 1.11;
+  --lens-zoom: 1.075;
   --lens-stack: 3;
-  --lens-stretch: 6px;
-  --lens-compression: 2px;
 }
 .app-nav[data-dragging="true"] .nav-optical-label { visibility: visible; }
 :root:not([data-glass="off"]) .nav-thumb::before {
@@ -158,22 +138,22 @@
   inset: 0;
   z-index: 1;
   border-radius: inherit;
-  background: linear-gradient(163deg, rgb(255 255 255 / 29%), transparent 36%,
-    transparent 66%, rgb(255 255 255 / 20%)), rgb(255 255 255 / 6%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%), inset 0 1px 2px rgb(255 255 255 / 66%),
-    inset 0 -2px 3px rgb(255 255 255 / 30%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 19%), inset 0 1px 1px rgb(255 255 255 / 34%),
+    inset 0 -1px 2px rgb(231 221 255 / 26%);
 }
 :root:not([data-glass="off"]) .nav-thumb::after {
   content: '';
   position: absolute;
-  inset: 1px 1px auto;
+  inset: 1px;
   z-index: 1;
-  height: 42%;
   border-radius: inherit;
-  background: radial-gradient(ellipse at 31% 0%, rgb(255 255 255 / 76%), transparent 51%);
+  background: radial-gradient(ellipse 32% 28% at var(--lens-light-x, 45%) var(--lens-light-y, 0%),
+    rgb(255 255 255 / 43%), transparent),
+    radial-gradient(ellipse 29% 14% at calc(100% - var(--lens-light-x, 45%)) 100%,
+      rgb(197 215 255 / 18%), transparent);
 }
 :root:not([data-glass="off"]) .app-nav[data-dragging="true"] .nav-thumb {
-  box-shadow: 0 6px 15px rgb(34 23 48 / 23%);
+  box-shadow: 0 6px 14px rgb(20 13 32 / 22%);
 }
 
 @media (max-width: 42rem) {
@@ -183,8 +163,6 @@
   :root:not([data-glass="off"]) .app-nav[data-dragging="true"] {
     --lens-zoom: 1.025;
     --lens-stack: 1;
-    --lens-stretch: 0px;
-    --lens-compression: 0px;
   }
   .app-nav[data-dragging="true"] .nav-optical-label { visibility: hidden; }
   .app-nav .nav-thumb, .app-nav[data-dragging="true"] .nav-thumb,

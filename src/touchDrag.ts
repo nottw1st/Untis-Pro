@@ -35,7 +35,7 @@ export function listenForTouchDrag(rail: HTMLElement, handlers: {
     if (changedTouch(event)) cancel()
   }
 
-  // Safari needs a non-passive touch listener to cancel scrolling once a horizontal drag starts.
+  // Safari needs a non-passive listener to hand an accepted drag over from the browser.
   rail.addEventListener('touchstart', start, { passive: true })
   rail.addEventListener('touchmove', move, { passive: false })
   rail.addEventListener('touchend', end, { passive: false })
