@@ -1,11 +1,12 @@
+import { t } from './language'
 import type { PlanEntry } from './types'
 
-export const roomKey = (value: string) => value.toLowerCase().replace(/^\s*raum\s+/, '')
-  .replace(/[.\s-]/g, '').replace(/^turnhalle(\d+)$/, 'th$1')
+export const roomKey = (value: string) => value.toLowerCase().replace(/^\s*(?:raum|room)\s+/, '')
+  .replace(/[.\s-]/g, '').replace(/^(?:turnhalle|gym)(\d+)$/, 'th$1')
 
 export function roomLabel(room: string) {
   const hall = /^th(\d+)$/i.exec(roomKey(room))
-  return hall && !/turnhalle/i.test(room) ? `${room} · Turnhalle ${hall[1]}` : room
+  return hall && !/turnhalle/i.test(room) ? `${room} ${t("· Turnhalle")} ${hall[1]}` : room
 }
 
 export function roomMatches(room: string, query: string, exact = false) {
@@ -14,7 +15,7 @@ export function roomMatches(room: string, query: string, exact = false) {
   const key = roomKey(room)
   if (exact) return key === needle
   const hall = /^th(\d+)$/.exec(key)
-  return key.includes(needle) || !!hall && `turnhalle${hall[1]}`.startsWith(needle)
+  return key.includes(needle) || !!hall && ('gym'+hall[1]).startsWith(needle) || !!hall && `turnhalle${hall[1]}`.startsWith(needle)
 }
 
 export function buildRoomDirectory(entries: PlanEntry[], aliases: Record<string, string[]> = {}) {

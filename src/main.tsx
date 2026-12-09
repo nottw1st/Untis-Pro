@@ -1,3 +1,4 @@
+import { t } from './language'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
@@ -12,8 +13,8 @@ const root = createRoot(document.getElementById('root')!)
 function render(updateReady: boolean) {
   root.render(<StrictMode>
     {updateReady && <div className="notice" role="status">
-      Neue Version verfügbar. Speichere zuerst offene Änderungen.
-      <button style={{fontSize:'1rem', padding:'.75rem'}} onClick={() => location.reload()}>Neu laden</button>
+      {t("Neue Version verfügbar. Speichere zuerst offene Änderungen.")}
+      <button style={{fontSize:'1rem', padding:'.75rem'}} onClick={() => location.reload()}>{t("Neu laden")}</button>
     </div>}
     <App />
   </StrictMode>)

@@ -8,7 +8,11 @@ Untis Pro ist eine unabhängige Stundenplan-App für iPad und Browser. Du kannst
 
 Unter **Räume → Raumfinder** wählst du Datum, Uhrzeit und Dauer in Minuten. Die Liste enthält Räume ohne eingetragene Belegung im gesamten Zeitraum. Unvollständige Pläne können zu falschen Freimeldungen führen.
 
-Unter **Tools → Schuljahresfortschritt** siehst du den Anteil abgeschlossener Kalendertage einschließlich Ferien und Wochenenden. Der Zeitraum läuft standardmäßig von August bis Juli. Eigene Daten bleiben auf dem Gerät gespeichert.
+Unter **Tools → Schuljahresfortschritt** wählst du dein Bundesland. Die App nutzt die [Sommerferien der KMK](https://www.kmk.org/service/ferienregelung.html) für die Schuljahre 2025/26 bis 2029/30 auch offline. Sie zählt die Kalendertage vom ersten Montag bis Freitag nach den Sommerferien bis zum letzten Wochentag vor den nächsten Sommerferien. Während der Sommerferien bleibt der Fortschritt bei 100 %. Regionale Abweichungen und spätere Jahre kannst du mit **Benutzerdefiniert** eintragen.
+
+Das JSON-Backup enthält beispielsweise `"schoolYear":{"state":"BY","mode":"auto"}` für Bayern. Ein eigener Zeitraum sieht so aus `"schoolYear":{"state":"BY","mode":"custom","start":"2026-09-15","end":"2027-07-30"}`. Ältere Backups bleiben lesbar.
+
+Unter **Einstellungen → Erscheinungsbild → Sprache** wechselst du zwischen Deutsch und Englisch. Die Sprache bleibt auf diesem Gerät. Eigene Plandaten bleiben im Original erhalten.
 
 ## Notenspiegel unter Tools
 

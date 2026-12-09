@@ -22,6 +22,7 @@ export interface PlanEntry {
 }
 
 export interface AppData {
+  schoolYear?: import('./calendar').Calendar
   entries: PlanEntry[]
   teacherNames: Record<string, string>
   automaticTeacherCodes?: string[]

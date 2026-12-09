@@ -1,3 +1,4 @@
+import { t } from './language'
 import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { createLensSpring, resistLensPull, stretchLens, type LensPose } from './lensSpring'
 import { listenForTouchDrag } from './touchDrag'
@@ -223,7 +224,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     }
   }
 
-  return <nav ref={nav} className="app-nav" aria-label="Hauptnavigation" data-dragging={hoverTab !== null}
+  return <nav ref={nav} className="app-nav" aria-label={t("Hauptnavigation")} data-dragging={hoverTab !== null}
     onPointerDown={event => {
       if (event.pointerType !== 'touch' && event.button === 0 && event.isPrimary) {
         start(event.target, event.clientX, event.clientY, event.pointerId)
@@ -248,6 +249,6 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     {items.map(({ tab, label }) => <button key={tab} type="button"
       ref={button => { if (button) buttons.current.set(tab, button); else buttons.current.delete(tab) }}
       className={tab === (hoverTab ?? selected) ? 'active' : ''} aria-current={tab === selected ? 'page' : undefined}
-      onClick={() => onSelect(tab)}>{icon(tab)}<span>{label}</span></button>)}
+      onClick={() => onSelect(tab)}>{icon(tab)}<span>{t(label)}</span></button>)}
   </nav>
 }
