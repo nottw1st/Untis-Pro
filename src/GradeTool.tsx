@@ -27,7 +27,6 @@ export function GradeTool() {
           <label key={g} className="field">Note {g}<input inputMode="numeric" placeholder="0" value={known[i]} onChange={e=>setKnown(known.map((v,j)=>i===j?e.target.value:v))}/></label>
         )}</div>
         <div className="manage-actions">
-          <button onClick={()=>{setSize('28');setAverage('3,14');setKnown(['1','','1','2','',''])}}>Beispiel laden</button>
           <button onClick={()=>{setSize('');setAverage('');setKnown(empty())}}>Zurücksetzen</button>
         </div>
       </section>
