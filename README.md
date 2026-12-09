@@ -4,6 +4,12 @@ Untis Pro ist eine unabhängige Stundenplan-App für iPad und Browser. Du kannst
 
 **[Untis Pro im Browser öffnen](https://nottw1st.github.io/Untis-Pro/)**
 
+## Raumfinder und Schuljahresfortschritt
+
+Unter **Räume → Raumfinder** wählst du Datum, Uhrzeit und Dauer in Minuten. Die Liste enthält Räume ohne eingetragene Belegung im gesamten Zeitraum. Unvollständige Pläne können zu falschen Freimeldungen führen.
+
+Unter **Tools → Schuljahresfortschritt** siehst du den Anteil abgeschlossener Kalendertage einschließlich Ferien und Wochenenden. Der Zeitraum läuft standardmäßig von August bis Juli. Eigene Daten bleiben auf dem Gerät gespeichert.
+
 ## Notenspiegel unter Tools
 
 Gib die Anzahl der benoteten Arbeiten und den veröffentlichten Schnitt mit allen Nachkommastellen ein. Trage je Note die schon bekannte Anzahl ein. Leere Felder bedeuten, dass bisher keine solche Note bekannt ist.

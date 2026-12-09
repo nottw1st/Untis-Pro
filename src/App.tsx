@@ -9,6 +9,7 @@ import { applyAppearance, readAppearance, saveAppearance, systemDarkQuery, type 
 import { AppearanceSettings } from './AppearanceSettings'
 import { LiquidNavigation } from './LiquidNavigation'
 import { GradeTool } from './GradeTool'
+import { SchoolYear, freeFor } from './schoolTools'
 import brandIcon from './untus-pro.svg?inline'
 
 type Tab = 'now' | 'search' | 'room' | 'tools' | 'settings'
@@ -154,7 +155,7 @@ export default function App() {
       {tab === 'now' && <Now {...props} rooms={rooms} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} onOpenRoom={check => { setRoomCheck(check); setTab('room') }} />}
       {tab === 'search' && <Search {...props} rooms={rooms} initialQuery={planQuery} />}
       {tab === 'room' && <Room {...props} rooms={rooms} initialCheck={roomCheck} />}
-      <div hidden={tab !== 'tools'}><GradeTool /></div>
+      <div hidden={tab !== 'tools'}><Tools /></div>
       {tab === 'settings' && <>
         <h2>Einstellungen</h2>
         <div className="search-modes" role="group" aria-label="Einstellungsbereich">
@@ -311,13 +312,51 @@ function WeekGrid({dates,results,allEntries,periodTimes}:{dates:string[],results
   </div>{visibleSelected && <div className="schedule-details"><div className="entry-actions"><strong>Termindetails</strong><button className="text-button" onClick={()=>setSelected(null)}>Schließen</button></div><PlanCard entry={visibleSelected}/></div>}</div>
 }
 
+function SwitchView({labels, second, change}: {labels:[string,string]; second:boolean; change:(value:boolean)=>void}) {
+  return <div className="search-modes tool-switch">
+    {labels.map((label,i)=><button key={label} aria-pressed={second===(i===1)}
+      className={second===(i===1)?'primary':''} onClick={()=>change(i===1)}>{label}</button>)}
+  </div>
+}
+
+function Tools() {
+  const [year,setYear]=useState(false)
+  const now=useClock()
+  return <>
+    <SwitchView labels={['Notenspiegel','Schuljahresfortschritt']} second={year} change={setYear}/>
+    <div hidden={year}><GradeTool /></div>
+    <div hidden={!year}><SchoolYear today={localDate(now)}/></div>
+  </>
+}
+
 function Room({ data, rooms, initialCheck }: { data: AppData; rooms: RoomDirectory; initialCheck: RoomCheck | null }) {
+  const [finder,setFinder]=useState(false)
+  const [duration,setDuration]=useState('45')
   const [room, setRoom] = useState(initialCheck?.room ?? '')
   const [date, setDate] = useState(initialCheck?.date ?? today())
   const [clock, setClock] = useState(() => initialCheck?.clock ?? new Date().toTimeString().slice(0, 5))
   const ready = !!(room && date && clock)
   const bookings = ready ? activeOn(data.entries, date, clock).filter(entry => rooms.matches(entry.room, room, true)) : []
+  const end=minutes(clock)+Number(duration)
+  const valid=!!date && /^\d+$/.test(duration) && Number(duration)>0 && end<=1440
+  const day=finder && valid ? data.entries.filter(e=>!e.archived && e.type!=='Entfall' && occursOn(e,date) && !cancelled(e,date,data.entries)) : []
+  const free=freeFor(rooms,day,clock,formatMinutes(end))
   return <>
+    <SwitchView labels={['Raumstatus','Raumfinder']} second={finder} change={setFinder}/>
+    {finder ? <>
+      <h2>Raumfinder</h2>
+      <p className="muted">Welche Räume sind laut eingetragenem Plan durchgehend frei?</p>
+      <div className="filter-card">
+        <Field label="Datum"><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></Field>
+        <Field label="Ab"><input type="time" value={clock} onChange={e=>setClock(e.target.value)}/></Field>
+        <Field label="Dauer in Minuten"><input inputMode="numeric" value={duration} onChange={e=>setDuration(e.target.value)}/></Field>
+      </div>
+      <div role="status">{!valid ? <p>Wähle Datum, Beginn und eine positive ganze Minutenzahl bis spätestens Mitternacht.</p>
+        : !rooms.rooms.length ? <p>Im Plan sind noch keine Räume eingetragen.</p>
+        : <><h3>{free.length} von {rooms.rooms.length} frei · {clock}–{formatMinutes(end)}</h3>
+          <p className="muted">Fehlende Belegungen gelten als frei. Tippe auf einen Raum für den Status zur Startzeit.</p></>}</div>
+      {valid && <div className="room-chips">{free.map(value=><button key={value} className="room-chip frei" onClick={()=>{setRoom(value);setFinder(false)}}>{roomLabel(value)}</button>)}</div>}
+    </> : <>
     <h2>Raumstatus</h2>
     <p className="muted">Belegung laut eingetragenem Plan</p>
     <div className="filter-card">
@@ -326,6 +365,7 @@ function Room({ data, rooms, initialCheck }: { data: AppData; rooms: RoomDirecto
       <Field label="Uhrzeit"><input type="time" value={clock} onChange={e => setClock(e.target.value)} /></Field>
     </div>
     {ready && <RoomStatusCard room={room} bookings={bookings} />}
+    </>}
   </>
 }
 
