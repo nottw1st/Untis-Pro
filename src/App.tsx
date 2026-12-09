@@ -33,7 +33,8 @@ const settingsSections: { tab: SettingsTab; label: string }[] = [
 
 function AppIcon({ kind }: { kind: Tab }) {
   const paths: Record<Tab, React.ReactNode> = {
-    tools: <><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18M12 12v3"/></>,
+    // The glass lens redraws SVG paths and circles on its canvas.
+    tools: <path d="M6 7h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3ZM9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18M12 12v3"/>,
     now: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5l3 2" /></>,
     search: <><circle cx="10.8" cy="10.8" r="5.8" /><path d="m15 15 4.1 4.1" /></>,
     room: <><path d="M5 20h14M7 20V5.5A1.5 1.5 0 0 1 8.5 4h7A1.5 1.5 0 0 1 17 5.5V20" /><path d="M13.5 12h.2" /></>,

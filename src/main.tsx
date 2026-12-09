@@ -8,5 +8,29 @@ import './untus.css'
 import './liquid-navigation.css'
 
 applyAppearance(readAppearance(), window.matchMedia(systemDarkQuery).matches)
-registerSW({ immediate: true })
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+const root = createRoot(document.getElementById('root')!)
+function render(updateReady: boolean) {
+  root.render(<StrictMode>
+    {updateReady && <div className="notice" role="status">
+      Neue Version verfügbar. Speichere zuerst offene Änderungen.
+      <button style={{fontSize:'1rem', padding:'.75rem'}} onClick={() => location.reload()}>Neu laden</button>
+    </div>}
+    <App />
+  </StrictMode>)
+}
+render(false)
+registerSW({
+  immediate: true,
+  onNeedReload: () => render(true),
+  onRegisteredSW(_, registration) {
+    if (!registration) return
+    // Installed iPad apps often resume without navigating or checking for updates.
+    const check = () => {
+      if (!document.hidden && navigator.onLine) void registration.update().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('online', check)
+    window.addEventListener('pageshow', check)
+    check()
+  }
+})
