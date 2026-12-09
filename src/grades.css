@@ -1,0 +1,19 @@
+.grade-layout {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem;
+  margin-top:1.4rem; font-variant-numeric:tabular-nums;
+}
+.grade-layout .meta-card { min-width:0; padding:clamp(1rem,2.4vw,2rem); }
+.grade-layout h3:first-child { margin:0 0 1.25rem; }
+.grade-inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+.grade-inputs.marks { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.grade-inputs .field input { min-width:0; font-size:1.125rem; min-height:48px; }
+.grade-layout table { width:100%; border-collapse:collapse; text-align:center; }
+.grade-layout th,.grade-layout td { padding:.78rem .1rem; border-bottom:1px solid var(--line); }
+.grade-layout thead { font-size:.8rem; color:var(--ink-secondary); }
+.grade-layout td:nth-child(3) { width:38%; }
+.grade-total { position:relative; isolation:isolate; padding:.3rem; text-align:left; font-weight:750; }
+.grade-total span { position:absolute; inset:0 auto 0 0; background:var(--violet); opacity:.21; border-radius:.4rem; z-index:-1; }
+.grade-layout summary { cursor:pointer; font-weight:650; color:var(--violet); padding:.7rem 0; }
+.grade-layout details { line-height:1.55; }
+@media(max-width:46rem){.grade-layout{grid-template-columns:minmax(0,1fr)}}
+

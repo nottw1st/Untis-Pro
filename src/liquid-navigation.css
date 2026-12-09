@@ -99,7 +99,10 @@
 }
 
 @media (max-width: 42rem) {
-  .app-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app-nav { display: grid; grid-template-columns: 1.05fr 1.26fr .82fr .72fr 1.38fr; gap: 0; }
+}
+@media (min-width: 42.01rem) and (max-width: 51rem) {
+  .topbar .app-nav button { flex-direction: column; padding: .35rem .45rem; font-size: .79rem; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .app-nav[data-refraction] .nav-water { display: none; }

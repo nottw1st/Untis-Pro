@@ -4,6 +4,12 @@ Untis Pro ist eine unabhängige Stundenplan-App für iPad und Browser. Du kannst
 
 **[Untis Pro im Browser öffnen](https://nottw1st.github.io/Untis-Pro/)**
 
+## Notenspiegel unter Tools
+
+Gib die Anzahl der benoteten Arbeiten und den veröffentlichten Schnitt mit allen Nachkommastellen ein. Trage je Note die schon bekannte Anzahl ein. Leere Felder bedeuten, dass bisher keine solche Note bekannt ist. Mit **Beispiel laden** kannst du den Rechner direkt ausprobieren.
+
+Der Rechner zeigt eine passende Beispielverteilung und für jede Note die kleinste und größte mögliche Anzahl. Alle Arbeiten zählen gleich. Die Spannen berücksichtigen die Rundung des Schnitts und gelten einzeln. Die Eingaben bleiben bis zum Neuladen im Browser und gehören nicht zum Planbackup.
+
 ## In zwei Minuten ausprobieren
 
 1. Öffne die App und wähle **Einstellungen → Datensicherung → Beispieldaten laden**. Die App startet mit einem leeren Plan. Die Beispieldaten sind fiktiv.

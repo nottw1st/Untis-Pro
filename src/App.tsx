@@ -8,15 +8,17 @@ import { buildTeacherDirectory, formatTeacherName, resolveTeacherNames, searchKe
 import { applyAppearance, readAppearance, saveAppearance, systemDarkQuery, type Appearance } from './appearance'
 import { AppearanceSettings } from './AppearanceSettings'
 import { LiquidNavigation } from './LiquidNavigation'
+import { GradeTool } from './GradeTool'
 import brandIcon from './untus-pro.svg?inline'
 
-type Tab = 'now' | 'search' | 'room' | 'settings'
+type Tab = 'now' | 'search' | 'room' | 'tools' | 'settings'
 type SettingsTab = 'appearance' | 'backup' | 'import' | 'entries' | 'teachers' | 'times'
 
 const navigation: { tab: Tab; label: string }[] = [
   { tab: 'now', label: 'Übersicht' },
   { tab: 'search', label: 'Stundenplan' },
   { tab: 'room', label: 'Räume' },
+  { tab: 'tools', label: 'Tools' },
   { tab: 'settings', label: 'Einstellungen' }
 ]
 
@@ -31,6 +33,7 @@ const settingsSections: { tab: SettingsTab; label: string }[] = [
 
 function AppIcon({ kind }: { kind: Tab }) {
   const paths: Record<Tab, React.ReactNode> = {
+    tools: <><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18M12 12v3"/></>,
     now: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5l3 2" /></>,
     search: <><circle cx="10.8" cy="10.8" r="5.8" /><path d="m15 15 4.1 4.1" /></>,
     room: <><path d="M5 20h14M7 20V5.5A1.5 1.5 0 0 1 8.5 4h7A1.5 1.5 0 0 1 17 5.5V20" /><path d="M13.5 12h.2" /></>,
@@ -150,6 +153,7 @@ export default function App() {
       {tab === 'now' && <Now {...props} rooms={rooms} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} onOpenRoom={check => { setRoomCheck(check); setTab('room') }} />}
       {tab === 'search' && <Search {...props} rooms={rooms} initialQuery={planQuery} />}
       {tab === 'room' && <Room {...props} rooms={rooms} initialCheck={roomCheck} />}
+      <div hidden={tab !== 'tools'}><GradeTool /></div>
       {tab === 'settings' && <>
         <h2>Einstellungen</h2>
         <div className="search-modes" role="group" aria-label="Einstellungsbereich">
