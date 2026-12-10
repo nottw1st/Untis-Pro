@@ -75,3 +75,11 @@ npm run dev
 3. Unter **Actions → Deploy static site → Run workflow** den ersten Lauf anstoßen, falls der Push ihn bereits vor der Auswahl der Quelle ausgelöst hat. GitHub zeigt die fertige Adresse unter **Settings → Pages** an. Weitere Pushes auf `main` lösen den Build automatisch aus.
 
 Der Workflow liefert die Dateien für die lokale Texterkennung mit. Die App verwendet relative Pfade und funktioniert auch in einem Pages-Unterverzeichnis. Halte echte Pläne, Screenshots und Backups aus dem öffentlichen Repository und dem Pages-Build heraus. Der [Quellcode steht unter AGPL-3.0](LICENSE).
+
+## Optional automatisch von GitHub aktualisieren
+
+Unter **Einstellungen → Datensicherung** den Link https://github.com/NAME/REPO eingeben, prüfen und die Übernahme bestätigen. Im Hauptordner des Standardbranches muss genau eine JSON-Datei im Backupformat liegen. Die erste Übernahme ersetzt den lokalen Plan. Vorher bei Bedarf exportieren.
+
+Nur für öffentlich freigegebene Daten verwenden. Der Abruf erfolgt ohne Anmeldung über die öffentliche GitHub-API und raw.githubusercontent.com. GitHub sieht die IP-Adresse. Es gibt keinen Upload und keine Synchronisierung in Gegenrichtung. Private Repositories werden nicht unterstützt.
+
+Die App prüft beim Öffnen und bei Rückkehr in den Vordergrund (frühestens nach einer Minute) sowie alle 15 Minuten bei sichtbarer App. Offline bleibt der letzte Plan nutzbar. Änderungen am lokalen Plan oder ein leeres Update erfordern eine Bestätigung in der Datensicherung. Das persönliche Schuljahr bleibt bei Folgeupdates erhalten. „Verbindung trennen“ beendet die Aktualisierung und behält die Plandaten.

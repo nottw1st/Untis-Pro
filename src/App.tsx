@@ -1,3 +1,4 @@
+import { GitHubSync } from './GitHubSync'
 import { t, language, selectLanguage, both, type Language } from './language'
 import type { Calendar } from './calendar'
 import { type ChangeEvent, useEffect, useMemo, useState } from 'react'
@@ -176,7 +177,7 @@ export default function App() {
           <AppearanceSettings appearance={appearance} onChange={changeAppearance} /></> :
           settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} rawData={data} section={settingsTab} />}
       </>}
-    </main>
+    <div hidden={tab !== 'settings' || settingsTab !== 'backup'}><GitHubSync update={update}/></div></main>
   </div>
 }
 
