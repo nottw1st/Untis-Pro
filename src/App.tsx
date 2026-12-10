@@ -15,7 +15,7 @@ import { SchoolYear, freeFor, migrateCalendar } from './schoolTools'
 import brandIcon from './untus-pro.svg?inline'
 
 type Tab = 'now' | 'search' | 'room' | 'tools' | 'settings'
-type SettingsTab = 'appearance' | 'backup' | 'import' | 'entries' | 'teachers' | 'times'
+type SettingsTab = 'year' | 'appearance' | 'backup' | 'import' | 'entries' | 'teachers' | 'times'
 
 const navigation: { tab: Tab; label: string }[] = [
   { tab: 'now', label: 'Übersicht' },
@@ -31,7 +31,8 @@ const settingsSections: { tab: SettingsTab; label: string }[] = [
   { tab: 'import', label: 'Screenshots importieren' },
   { tab: 'entries', label: 'Einträge' },
   { tab: 'teachers', label: 'Lehrkräfte' },
-  { tab: 'times', label: 'Stundenzeiten' }
+  { tab: 'times', label: 'Stundenzeiten' },
+  { tab: 'year', label: 'Schuljahr' }
 ]
 
 function AppIcon({ kind }: { kind: Tab }) {
@@ -163,10 +164,10 @@ export default function App() {
       <div hidden={tab !== 'tools'}><Tools calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/></div>
       {tab === 'settings' && <>
         <h2>{t("Einstellungen")}</h2>
-        <div className="search-modes" role="group" aria-label={t("Einstellungsbereich")}>
+        <div className="search-modes" style={{flexWrap:"wrap"}} role="group" aria-label={t("Einstellungsbereich")}>
           {settingsSections.map(({tab: key, label}) => <button key={key} type="button" className={settingsTab === key ? 'primary' : ''} aria-pressed={settingsTab === key} onClick={() => setSettingsTab(key)}>{t(label)}</button>)}
         </div>
-        {settingsTab === 'appearance' ? <>
+        {settingsTab === 'year' ? <SchoolYear settings today={today()} calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/> : settingsTab === 'appearance' ? <>
           <label className="field" style={{maxWidth:'24rem',marginBlock:'1rem'}}>{both('Sprache','Language')}
             <select value={lang} onChange={e=>{const next=e.target.value as Language;selectLanguage(next);setLang(next);setNotice('')}}>
               <option value="de">Deutsch</option><option value="en">English</option>
@@ -420,7 +421,7 @@ type SettingsProps = {
   setNotice: (message: string) => void
 }
 
-function Manage({ section, rawData, ...props }: SettingsProps & { rawData: AppData; section: Exclude<SettingsTab, 'appearance' | 'import'> }) {
+function Manage({ section, rawData, ...props }: SettingsProps & { rawData: AppData; section: Exclude<SettingsTab, 'appearance' | 'import' | 'year'> }) {
   if (section === 'backup') return <Backup {...props} data={rawData} />
   if (section === 'teachers') return <Teachers {...props} />
   if (section === 'times') return <PeriodSettings {...props} />

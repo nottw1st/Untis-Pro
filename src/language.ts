@@ -1,4 +1,5 @@
 const english:Record<string,string> = {
+  "Schuljahr": "School year",
   "von": "of",
   "um": "at",
   "Sonstige Belegung": "Other booking",
