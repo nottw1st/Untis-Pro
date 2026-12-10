@@ -16,7 +16,7 @@ Unter **Einstellungen → Erscheinungsbild → Sprache** wechselst du zwischen D
 
 ## Notenspiegel unter Tools
 
-Gib die Anzahl der benoteten Arbeiten und den veröffentlichten Schnitt mit allen Nachkommastellen ein. Trage je Note die schon bekannte Anzahl ein. Leere Felder bedeuten, dass bisher keine solche Note bekannt ist.
+Gib die Anzahl der benoteten Arbeiten und den veröffentlichten Schnitt mit allen Nachkommastellen ein. Wähle für jede Note von 1 bis 6 eine Anzahl. „–“ bedeutet unbekannt, „0“ schließt die Note aus. Positive Zahlen sind standardmäßig Mindestzahlen. Wenn du die genauen Häufigkeiten kennst, wähle „Genau so viele“.
 
 Der Rechner zeigt eine passende Beispielverteilung und für jede Note die kleinste und größte mögliche Anzahl. Alle Arbeiten zählen gleich. Die Spannen berücksichtigen die Rundung des Schnitts und gelten einzeln. Die Eingaben bleiben bis zum Neuladen im Browser und gehören nicht zum Planbackup.
 

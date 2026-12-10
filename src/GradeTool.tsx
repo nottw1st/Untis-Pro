@@ -1,4 +1,4 @@
-import { t } from './language'
+import { both, t } from './language'
 import { useMemo, useState } from 'react'
 import { estimate, grades } from './grades'
 import './grades.css'
@@ -9,7 +9,9 @@ export function GradeTool() {
   const [size, setSize] = useState('')
   const [average, setAverage] = useState('')
   const [known, setKnown] = useState(empty)
-  const result = useMemo(() => estimate(size, average, known), [size, average, known])
+  const [exact,setExact]=useState(false)
+  const limit = Number.isInteger(+size) && +size>0 && +size<=500 ? +size : 30
+  const result = useMemo(() => estimate(size, average, known, exact), [size, average, known, exact])
   return <>
     <p className="eyebrow">Tools</p>
     <h2>{t("Notenspiegel")}</h2>
@@ -23,12 +25,24 @@ export function GradeTool() {
         </div>
         <p className="muted">{t("Übernimm alle Nachkommastellen. Bei 3,00 ist der mögliche Bereich kleiner als bei 3,0.")}</p>
         <h3>{t("Schon bekannte Noten")}</h3>
-        <p className="muted">{t("Trage ein, wie oft du jede Note schon kennst. Unbekannte Felder kannst du leer lassen.")}</p>
+        <p className="muted">{both('Wähle für jede Note die Anzahl. „–“ heißt unbekannt. „0“ heißt, dass niemand diese Note hatte.', 'Select a count for each grade. “–” means unknown. “0” means nobody received that grade.')}</p>
+        <label className="field">{both('Zahlen ab 1 bedeuten','Counts of 1 or more mean')}
+          <select value={exact?'exact':'minimum'} onChange={e=>setExact(e.target.value==='exact')}>
+            <option value="minimum">{both('Mindestens so viele','At least this many')}</option>
+            <option value="exact">{both('Genau so viele','Exactly this many')}</option>
+          </select>
+        </label>
         <div className="grade-inputs marks">{grades.map((g,i)=>
-          <label key={g} className="field">{t("Note")} {g}<input inputMode="numeric" placeholder="0" value={known[i]} onChange={e=>setKnown(known.map((v,j)=>i===j?e.target.value:v))}/></label>
+          <label key={g} className="field">{t("Note")} {g}
+            <select value={known[i]} onChange={e=>setKnown(known.map((v,j)=>i===j?e.target.value:v))}>
+              <option value="">–</option>
+              {Array.from({length:Math.max(limit,Number(known[i]))+1},(_,count)=>
+                <option key={count} value={count}>{count}</option>)}
+            </select>
+          </label>
         )}</div>
         <div className="manage-actions">
-          <button onClick={()=>{setSize('');setAverage('');setKnown(empty())}}>{t("Zurücksetzen")}</button>
+          <button onClick={()=>{setSize('');setAverage('');setKnown(empty());setExact(false)}}>{t("Zurücksetzen")}</button>
         </div>
       </section>
       <section className="meta-card" aria-live="polite">
@@ -37,7 +51,7 @@ export function GradeTool() {
           <p className="muted">{result.total-result.remaining} {t("von")} {result.total} {t("bekannt · Schnitt im Beispiel")} {result.mean.toLocaleString(t("de-DE"),{maximumFractionDigits:6})}</p>
           <table><thead><tr><th>{t("Note")}</th><th>{t("Bekannt")}</th><th>{t("Gesamt")}</th><th>{t("Möglich")}</th></tr></thead>
           <tbody>{result.rows.map(r=><tr key={r.grade}>
-            <th scope="row">{r.grade}</th><td>{r.known}</td>
+            <th scope="row">{r.grade}</th><td>{known[r.grade-1] || '–'}</td>
             <td><div className="grade-total"><span aria-hidden="true" style={{width:(100*r.count/Math.max(...result.rows.map(v=>v.count)))+'%'}}/>{r.count}</div></td>
             <td>{r.bounds[0]===r.bounds[1]?r.bounds[0]:r.bounds.join('–')}</td>
           </tr>)}</tbody></table>

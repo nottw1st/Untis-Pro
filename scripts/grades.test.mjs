@@ -9,13 +9,23 @@ assert.deepEqual(estimate('500','6,00',blank).rows[5].bounds,[498,500])
 assert.ok(estimate('500','6,000',blank).unique)
 assert.ok(estimate('28','3,14',['1','','1','2','','']).rows)
 // Compare exact ranges and the example against all small distributions.
-for(const known of [[0,0,0,0,0,0],[1,0,1,2,0,0]]){
+assert.ok(!estimate('1','3,00',['','','0','','','']).rows)
+assert.deepEqual(estimate('2','3,00',['0','','0','','0','0']).rows.map(r=>r.count),[0,1,0,1,0,0])
+assert.ok(!estimate('4','3',Array(6).fill('0')).rows)
+assert.ok(estimate('4','3,00',['0','0','1','0','0','0']).unique)
+assert.ok(!estimate('4','3,00',['0','0','1','0','0','0'],true).rows)
+assert.ok(estimate('4','3,00',['0','0','4','0','0','0'],true).unique)
+for(const [fields,exact] of [[blank,false],[['1','','1','2','',''],false],[['','0','1','0','','0'],false],[['','0','1','2','','0'],true]]){
+  const known=fields.map(Number)
   const groups=new Map()
   function visit(row,left){
     if(row.length<5){
-      for(let i=0;i<=left;i++) visit([...row,i],left-i)
+      const field=fields[row.length]
+      const limit=field==='0'||(exact && field!=='')?0:left
+      for(let i=0;i<=limit;i++) visit([...row,i],left-i)
       return
     }
+    if(left && (fields[5]==='0'||(exact && fields[5]!=='')))return
     const counts=[...row,left].map((v,i)=>v+known[i])
     const n=counts.reduce((a,b)=>a+b,0)
     const sum=counts.reduce((a,v,i)=>a+v*(i+1),0)
@@ -27,7 +37,7 @@ for(const known of [[0,0,0,0,0,0],[1,0,1,2,0,0]]){
   }
   for(let n=1;n<=8;n++)visit([],n)
   for(const [key,all] of groups){
-    const r=estimate(...key.split(' '),known.map(String))
+    const r=estimate(...key.split(' '),fields,exact)
     assert.equal(r.unique,all.length===1)
     assert.ok(all.some(row=>row.every((v,i)=>v===r.rows[i].count)))
     r.rows.forEach(({bounds},i)=>{
