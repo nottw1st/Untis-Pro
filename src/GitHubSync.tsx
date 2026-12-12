@@ -11,7 +11,7 @@ function read():Source|null {
   try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}
 }
 function snapshot(plan:AppData){
-  const {schoolYear,...rest}=plan
+  const {schoolYear,gradeSubjects,...rest}=plan
   return JSON.stringify(rest)
 }
 async function get(url:string,signal:AbortSignal){
@@ -48,7 +48,7 @@ export function GitHubSync({update}:{update:(fn:(old:AppData)=>AppData)=>void}){
     setSource(next)
   }
   function apply(url:string,plan:AppData,first:boolean){
-    update(old=>({...plan,schoolYear:first?plan.schoolYear??old.schoolYear:old.schoolYear??plan.schoolYear}))
+    update(old=>({...plan,gradeSubjects:old.gradeSubjects,schoolYear:first?plan.schoolYear??old.schoolYear:old.schoolYear??plan.schoolYear}))
     save({url,baseline:snapshot(plan),checked:Date.now()})
     setPreview(null)
     setStatus(both('Plan aktualisiert.','Timetable updated.'))

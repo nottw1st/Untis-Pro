@@ -1,5 +1,6 @@
 import { types, type AppData } from './types'
 import { validCalendar } from './calendar'
+import { validSubjects } from './subjectGrades'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -17,6 +18,7 @@ export function parseBackup(text: string): AppData {
     throw new Error('Ungültiges Backup')
   }
   if (data.schoolYear !== undefined && !validCalendar(data.schoolYear)) throw new Error('Invalid schoolYear')
+  if (data.gradeSubjects !== undefined && !validSubjects(data.gradeSubjects)) throw new Error('Invalid gradeSubjects')
   const fields = ['id', 'date', 'start', 'end', 'period', 'className', 'subject', 'teacherCode', 'teacherName', 'room', 'type']
   const validEntries = data.entries.every(entry => isRecord(entry) && strings(entry, fields) &&
     types.some(type => type === entry.type) &&

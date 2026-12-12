@@ -1,4 +1,6 @@
 import { GitHubSync } from './GitHubSync'
+import { SubjectAverage } from './SubjectAverage'
+import type { GradeSubject } from './subjectGrades'
 import { t, language, selectLanguage, both, type Language } from './language'
 import type { Calendar } from './calendar'
 import { type ChangeEvent, useEffect, useMemo, useState } from 'react'
@@ -162,7 +164,7 @@ export default function App() {
       {tab === 'now' && <Now {...props} rooms={rooms} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} onOpenRoom={check => { setRoomCheck(check); setTab('room') }} />}
       {tab === 'search' && <Search {...props} rooms={rooms} initialQuery={planQuery} />}
       {tab === 'room' && <Room {...props} rooms={rooms} initialCheck={roomCheck} />}
-      <div hidden={tab !== 'tools'}><Tools calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/></div>
+      <div hidden={tab !== 'tools'}><Tools subjects={data.gradeSubjects ?? []} saveSubjects={gradeSubjects=>update(d=>({...d,gradeSubjects}))} calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/></div>
       {tab === 'settings' && <>
         <h2>{t("Einstellungen")}</h2>
         <div className="search-modes" style={{flexWrap:"wrap"}} role="group" aria-label={t("Einstellungsbereich")}>
@@ -332,13 +334,15 @@ function SwitchView({labels, second, change}: {labels:[string,string]; second:bo
   </div>
 }
 
-function Tools({calendar,onChange}:{calendar?:Calendar;onChange:(c:Calendar)=>void}) {
-  const [year,setYear]=useState(false)
+function Tools({calendar,onChange,subjects,saveSubjects}:{calendar?:Calendar;onChange:(c:Calendar)=>void;subjects:GradeSubject[];saveSubjects:(s:GradeSubject[])=>void}) {
+  const [tool,setTool]=useState('distribution')
   const now=useClock()
   return <>
-    <SwitchView labels={[t("Notenspiegel"),t("Schuljahresfortschritt")]} second={year} change={setYear}/>
-    <div hidden={year}><GradeTool /></div>
-    <div hidden={!year}><SchoolYear key={JSON.stringify(calendar)} today={localDate(now)} calendar={calendar} onChange={onChange}/></div>
+    <div className="search-modes tool-switch">{[['distribution',t('Notenspiegel')],['average',both('Notendurchschnitt','Grade average')],['year',t('Schuljahresfortschritt')]].map(([id,label])=>
+      <button key={id} aria-pressed={tool===id} className={tool===id?'primary':''} onClick={()=>setTool(id)}>{label}</button>)}</div>
+    <div hidden={tool!=='distribution'}><GradeTool /></div>
+    <div hidden={tool!=='average'}><SubjectAverage subjects={subjects} onChange={saveSubjects}/></div>
+    <div hidden={tool!=='year'}><SchoolYear key={JSON.stringify(calendar)} today={localDate(now)} calendar={calendar} onChange={onChange}/></div>
   </>
 }
 
@@ -453,12 +457,13 @@ function Backup({ data, update, setNotice }: SettingsProps) {
         event.target.value = ''
       }} /></label>
       <button onClick={() => exportData(data)}>{t("JSON-Backup exportieren")}</button>
+      {!!data.gradeSubjects?.length && <button onClick={()=>{const {gradeSubjects,...plan}=data;exportData(plan)}}>{both('Nur Plandaten exportieren','Export timetable only')}</button>}
     </div>
     {backup && <div>
       <p>{backup.name} · {backup.data.entries.length} {t("Einträge")}{data.entries.length > 0 ? " "+t("· Ersetzt die vorhandenen Plandaten")+"" : ''}</p>
       <div className="manage-actions">
         <button className="primary" onClick={() => {
-          update(current => ({...backup.data,schoolYear:backup.data.schoolYear??current.schoolYear}))
+          update(current => ({...backup.data,gradeSubjects:backup.data.gradeSubjects??current.gradeSubjects,schoolYear:backup.data.schoolYear??current.schoolYear}))
           setBackup(null)
           setNotice(t("Backup wurde lokal importiert."))
         }}>{t("Backup übernehmen")}</button>
