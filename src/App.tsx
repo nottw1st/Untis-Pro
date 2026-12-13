@@ -12,7 +12,7 @@ import { parseBackup } from './backup'
 import { buildTeacherDirectory, formatTeacherName, resolveTeacherNames, searchKey as normal, teacherCodeKey, teacherMatches, type Teacher } from './teachers'
 import { applyAppearance, readAppearance, saveAppearance, systemDarkQuery, type Appearance } from './appearance'
 import { AppearanceSettings } from './AppearanceSettings'
-import { LiquidNavigation } from './LiquidNavigation'
+import { GlassEnabled, LiquidNavigation, LiquidOptions } from './LiquidNavigation'
 import { GradeTool } from './GradeTool'
 import { SchoolYear, freeFor, migrateCalendar } from './schoolTools'
 import brandIcon from './untus-pro.svg?inline'
@@ -153,7 +153,7 @@ export default function App() {
   const resolvedData = useMemo(() => resolveTeacherNames(data), [data])
   const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const props = { data: resolvedData, update, notice, setNotice }
-  return <div className="app-shell">
+  return <GlassEnabled.Provider value={appearance.glass}><div className="app-shell">
     <header className="topbar">
       <div className="brand"><img className="brand-mark" src={brandIcon} alt="" width="44" height="44" /><h1>Untis <span>Pro</span></h1></div>
       <LiquidNavigation items={tabs} selected={tab} glass={appearance.glass} icon={key => <AppIcon kind={key} />}
@@ -167,9 +167,7 @@ export default function App() {
       <div hidden={tab !== 'tools'}><Tools subjects={data.gradeSubjects ?? []} saveSubjects={gradeSubjects=>update(d=>({...d,gradeSubjects}))} calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/></div>
       {tab === 'settings' && <>
         <h2>{t("Einstellungen")}</h2>
-        <div className="search-modes" style={{flexWrap:"wrap"}} role="group" aria-label={t("Einstellungsbereich")}>
-          {settingsSections.map(({tab: key, label}) => <button key={key} type="button" className={settingsTab === key ? 'primary' : ''} aria-pressed={settingsTab === key} onClick={() => setSettingsTab(key)}>{t(label)}</button>)}
-        </div>
+        <LiquidOptions label={t("Einstellungsbereich")} options={settingsSections.map(item=>[item.tab,t(item.label)] as const)} selected={settingsTab} onSelect={setSettingsTab}/>
         {settingsTab === 'year' ? <SchoolYear settings today={today()} calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/> : settingsTab === 'appearance' ? <>
           <label className="field" style={{maxWidth:'24rem',marginBlock:'1rem'}}>{both('Sprache','Language')}
             <select value={lang} onChange={e=>{const next=e.target.value as Language;selectLanguage(next);setLang(next);setNotice('')}}>
@@ -180,7 +178,7 @@ export default function App() {
           settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} rawData={data} section={settingsTab} />}
       </>}
     <div hidden={tab !== 'settings' || settingsTab !== 'backup'}><GitHubSync update={update}/></div></main>
-  </div>
+  </div></GlassEnabled.Provider>
 }
 
 function Now({ data, rooms, onOpenPlan, onOpenBackup, onOpenRoom }: { data: AppData; rooms: RoomDirectory; onOpenPlan: (query?: string) => void; onOpenBackup: () => void; onOpenRoom: (check: RoomCheck) => void }) {
@@ -298,7 +296,7 @@ function Search({ data, rooms, initialQuery }: { data: AppData; rooms: RoomDirec
     {!selection && candidates.length>0 && <div className="teacher-suggestions" role="group" aria-label={t("Lehrkraftvorschläge")}><span>{t("Lehrkräfte")}</span><div>{candidates.slice(0, 10).map(c=><button key={c.id} onClick={()=>selectTeacher(c)}>{c.name || c.code}{c.name && c.code ? ` (${c.code})` : ''}</button>)}</div></div>}
     {!selection && matchingClasses.length > 0 && <div className="teacher-suggestions" role="group" aria-label={t("Klassenvorschläge")}><span>{t("Klassen und Kurse")}</span><div>{matchingClasses.map(value => <button key={value} type="button" onClick={() => selectPlan('class', value)}>{value}</button>)}</div></div>}
     {selection && <div className="manage-actions"><button className="text-button" onClick={() => { setSelection(null); setQuery('') }}>{t("Auswahl aufheben")}</button></div>}
-    <div className="search-modes" role="group" aria-label={t("Suchzeitraum")}>{([['now',t("Jetzt")],['day',t("Ganzer Tag")],['time',t("Datum und Uhrzeit")],['week',t("Wochenplan")]] as const).map(([key,label])=><button key={key} className={mode===key?'primary':''} aria-pressed={mode===key} onClick={()=>setMode(key)}>{t(label)}</button>)}</div>
+    <LiquidOptions label={t("Suchzeitraum")} options={[['now',t("Jetzt")],['day',t("Ganzer Tag")],['time',t("Datum und Uhrzeit")],['week',t("Wochenplan")]] as const} selected={mode} onSelect={setMode}/>
     {mode!=='now' && <div className="search-date"><Field label={mode==='week'?t("Datum innerhalb der Woche"):t("Datum")}><input type="date" value={date} onChange={e=>setDate(e.target.value || today())} /></Field>{mode==='time' && <Field label={t("Uhrzeit")}><input type="time" value={time} onChange={e=>setTime(e.target.value)} /></Field>}</div>}
     <p className="muted">{t("Laut eingetragenem Plan.")} {!searchedRoom && t("Mit * markierte Namen wurden anhand des Nachnamenanfangs automatisch zugeordnet.")} {mode==='now' && `${t("Gerätezeit:")} ${clock} ${t("Uhr.")}`}</p>
     {mode==='now' && <><h3>{t("Jetzt")}</h3>{searchedRoom ? <RoomStatusCard room={searchedRoom} bookings={active} /> : results(active,t("Für diesen Zeitpunkt ist kein passender Termin eingetragen."))}{(!searchedRoom || next.length > 0) && <><h3>{t("Als Nächstes")}</h3>{results(next,t("In den nächsten 14 Tagen ist kein weiterer Termin eingetragen."))}</>}</>}
@@ -328,18 +326,14 @@ function WeekGrid({dates,results,allEntries,periodTimes}:{dates:string[],results
 }
 
 function SwitchView({labels, second, change}: {labels:[string,string]; second:boolean; change:(value:boolean)=>void}) {
-  return <div className="search-modes tool-switch">
-    {labels.map((label,i)=><button key={label} aria-pressed={second===(i===1)}
-      className={second===(i===1)?'primary':''} onClick={()=>change(i===1)}>{t(label)}</button>)}
-  </div>
+  return <LiquidOptions label={t("Räume")} options={[['status',labels[0]],['finder',labels[1]]]} selected={second?'finder':'status'} onSelect={value=>change(value==='finder')}/>
 }
 
 function Tools({calendar,onChange,subjects,saveSubjects}:{calendar?:Calendar;onChange:(c:Calendar)=>void;subjects:GradeSubject[];saveSubjects:(s:GradeSubject[])=>void}) {
   const [tool,setTool]=useState('distribution')
   const now=useClock()
   return <>
-    <div className="search-modes tool-switch">{[['distribution',t('Notenspiegel')],['average',both('Notendurchschnitt','Grade average')],['year',t('Schuljahresfortschritt')]].map(([id,label])=>
-      <button key={id} aria-pressed={tool===id} className={tool===id?'primary':''} onClick={()=>setTool(id)}>{label}</button>)}</div>
+    <LiquidOptions label="Tools" options={[['distribution',t('Notenspiegel')],['average',both('Notendurchschnitt','Grade average')],['year',t('Schuljahresfortschritt')]]} selected={tool} onSelect={setTool}/>
     <div hidden={tool!=='distribution'}><GradeTool /></div>
     <div hidden={tool!=='average'}><SubjectAverage subjects={subjects} onChange={saveSubjects}/></div>
     <div hidden={tool!=='year'}><SchoolYear key={JSON.stringify(calendar)} today={localDate(now)} calendar={calendar} onChange={onChange}/></div>

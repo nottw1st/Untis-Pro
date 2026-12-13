@@ -1,3 +1,4 @@
+import { LiquidOptions } from './LiquidNavigation'
 import {useState} from 'react'
 import {progress} from './toolMath'
 import {states,schoolDates,validCalendar,type Calendar} from './calendar'
@@ -34,10 +35,12 @@ export function SchoolYear({today,calendar,onChange,settings=false}:{settings?:b
           {Object.entries(states).map(([id,[name]])=><option key={id} value={id}>{name}</option>)}
         </select>
       </label>
-      <div className="manage-actions">
-        <button aria-pressed={!custom&&!editing} className={!custom&&!editing?'primary':''} onClick={()=>{edit(false);onChange({...c,mode:'auto'})}}>{both('Automatisch','Automatic')}</button>
-        <button aria-pressed={custom||editing} className={custom||editing?'primary':''} onClick={()=>{setDraft({start:c.start??automatic?.start??'',end:c.end??automatic?.end??''});edit(true)}}>{both('Benutzerdefiniert','Custom dates')}</button>
-      </div>
+      <LiquidOptions label={t('Schuljahr')} selected={custom||editing?'custom':'auto'}
+        options={[[ 'auto',both('Automatisch','Automatic') ],[ 'custom',both('Benutzerdefiniert','Custom dates') ]]}
+        onSelect={value=>{
+          if(value==='auto'){ edit(false); onChange({...c,mode:'auto'}) }
+          else { setDraft({start:c.start??automatic?.start??'',end:c.end??automatic?.end??''}); edit(true) }
+        }}/>
       {editing && <>
         <div className="grade-inputs">
           <label className="field">{both('Erster Tag','First day')}<input type="date" value={draft.start} onChange={e=>setDraft({...draft,start:e.target.value})}/></label>

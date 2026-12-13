@@ -1,3 +1,4 @@
+import { LiquidOptions } from './LiquidNavigation'
 import { t } from './language'
 import type { Appearance, Theme } from './appearance'
 
@@ -12,14 +13,8 @@ export function AppearanceSettings({ appearance, onChange }: { appearance: Appea
     <h3 id="appearance-heading">{t("Erscheinungsbild")}</h3>
     <fieldset className="appearance-fieldset">
       <legend>{t("Farbschema")}</legend>
-      <div className="appearance-options">
-        {choices.map(({ value, label }) => <label key={value} className="appearance-option">
-          <input type="radio" name="appearance-theme" value={value} checked={appearance.theme === value}
-            onChange={() => onChange({ ...appearance, theme: value })} />
-          <span className={`appearance-preview ${value}`} aria-hidden="true"><i /><i /><i /></span>
-          <span>{t(label)}</span>
-        </label>)}
-      </div>
+      <LiquidOptions label={t('Farbschema')} options={choices.map(choice=>[choice.value,t(choice.label)] as const)}
+        selected={appearance.theme} onSelect={theme=>onChange({...appearance,theme})}/>
     </fieldset>
     <label className="glass-setting">
       <span><strong>{t("Glas-Effekte")}</strong><small>{t("Transparenz und Lichtreflexe in der Navigation")}</small></span>

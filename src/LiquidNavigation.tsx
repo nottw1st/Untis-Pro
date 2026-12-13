@@ -1,5 +1,5 @@
 import { t } from './language'
-import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useMemo, type PointerEvent, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { createLensSpring, resistLensPull, stretchLens, type LensPose } from './lensSpring'
 import { listenForTouchDrag } from './touchDrag'
 import { createWaterLens } from './waterLens'
@@ -9,11 +9,28 @@ type Segment<T> = { tab: T; left: number; top: number; width: number; height: nu
 type Drag<T> = { pointerId: number | null; x: number; y: number; segment: Segment<T>; railHeight: number; moved: boolean; canPull: boolean }
 const lensProperties = ['--lens-x', '--lens-y', '--lens-width', '--lens-height', '--lens-light-x', '--lens-light-y']
 
-export function LiquidNavigation<T extends string>({ items, selected, glass, icon, onSelect }: {
+export const GlassEnabled = createContext(true)
+
+export function LiquidOptions<T extends string>({ label, options, selected, onSelect }: {
+  label: string
+  options: readonly (readonly [T, string])[]
+  selected: T
+  onSelect: (value: T) => void
+}) {
+  const glass = useContext(GlassEnabled)
+  // Keep the lens and its texture across renders while labels and order stay the same.
+  const key = JSON.stringify(options)
+  const items = useMemo(() => (JSON.parse(key) as [T,string][]).map(([tab,label])=>({tab,label})), [key])
+  return <div className="option-scroll"><LiquidNavigation items={items} selected={selected}
+    glass={glass} groupLabel={label} onSelect={onSelect}/></div>
+}
+
+export function LiquidNavigation<T extends string>({ items, selected, glass, icon, groupLabel, onSelect }: {
   items: Item<T>[]
   selected: T
   glass: boolean
-  icon: (tab: T) => ReactNode
+  icon?: (tab: T) => ReactNode
+  groupLabel?: string
   onSelect: (tab: T) => void
 }) {
   const nav = useRef<HTMLElement>(null)
@@ -116,6 +133,8 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     const button = target.closest('button')
     const segment = segments.current.find(item => buttons.current.get(item.tab) === button)
     if (!segment) return false
+    const scroller = groupLabel && nav.current?.parentElement
+    if (pointerId === null && scroller && scroller.scrollWidth > scroller.clientWidth && segment.tab !== selected) return false
     const canPull = glass && !reduceMotion.current?.matches && segment.tab === selected
     const railHeight = nav.current?.offsetHeight ?? segment.height
     drag.current = { pointerId, x, y, segment, railHeight, moved: false, canPull }
@@ -224,7 +243,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     }
   }
 
-  return <nav ref={nav} className="app-nav" aria-label={t("Hauptnavigation")} data-dragging={hoverTab !== null}
+  return <nav ref={nav} className={groupLabel ? 'app-nav option-rail' : 'app-nav'} role={groupLabel ? 'group' : undefined} aria-label={groupLabel ?? t("Hauptnavigation")} data-dragging={hoverTab !== null}
     onPointerDown={event => {
       if (event.pointerType !== 'touch' && event.button === 0 && event.isPrimary) {
         start(event.target, event.clientX, event.clientY, event.pointerId)
@@ -248,7 +267,8 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     {glass && <canvas ref={water} className="nav-water" aria-hidden="true" />}
     {items.map(({ tab, label }) => <button key={tab} type="button"
       ref={button => { if (button) buttons.current.set(tab, button); else buttons.current.delete(tab) }}
-      className={tab === (hoverTab ?? selected) ? 'active' : ''} aria-current={tab === selected ? 'page' : undefined}
-      onClick={() => onSelect(tab)}>{icon(tab)}<span>{t(label)}</span></button>)}
+      className={tab === (hoverTab ?? selected) ? 'active' : ''} aria-current={!groupLabel && tab === selected ? 'page' : undefined}
+      aria-pressed={groupLabel ? selected===tab : undefined}
+      onClick={() => onSelect(tab)}>{icon?.(tab)}<span>{t(label)}</span></button>)}
   </nav>
 }
