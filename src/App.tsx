@@ -138,7 +138,7 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const update = (updater: (d: AppData) => AppData) => setData(current => { const next = updater(current); saveData(next); return next })
   useEffect(() => { saveData(data) }, [data])
-  useEffect(() => { window.scrollTo(0, 0) }, [tab])
+  useEffect(() => { document.getElementById('page-content')?.scrollTo(0, 0) }, [tab])
   useEffect(() => {
     const media = window.matchMedia(systemDarkQuery)
     const refresh = () => applyAppearance(appearance, media.matches)
@@ -160,11 +160,11 @@ export default function App() {
         onSelect={key => { if (key === 'room' && tab !== 'room') setRoomCheck(null); setTab(key) }} />
     </header>
     {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
-    <main className="content">
+    <main id="page-content" className="content">
       {tab === 'now' && <Now {...props} rooms={rooms} onOpenPlan={openPlan} onOpenBackup={() => { setSettingsTab('backup'); setTab('settings') }} onOpenRoom={check => { setRoomCheck(check); setTab('room') }} />}
       {tab === 'search' && <Search {...props} rooms={rooms} initialQuery={planQuery} />}
       {tab === 'room' && <Room {...props} rooms={rooms} initialCheck={roomCheck} />}
-      <div hidden={tab !== 'tools'}><Tools subjects={data.gradeSubjects ?? []} saveSubjects={gradeSubjects=>update(d=>({...d,gradeSubjects}))} calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/></div>
+      <div className="tool-panel" hidden={tab !== 'tools'}><Tools subjects={data.gradeSubjects ?? []} saveSubjects={gradeSubjects=>update(d=>({...d,gradeSubjects}))} calendar={data.schoolYear} onChange={schoolYear=>update(d=>({...d,schoolYear}))}/></div>
       {tab === 'settings' && <>
         <h2>{t("Einstellungen")}</h2>
         <LiquidOptions label={t("Einstellungsbereich")} options={settingsSections.map(item=>[item.tab,t(item.label)] as const)} selected={settingsTab} onSelect={setSettingsTab}/>
@@ -570,7 +570,7 @@ function EntrySettings({ data, rawData, update, setNotice }: SettingsProps & { r
     <label className="check"><input type="checkbox" checked={showArchived} onChange={event => { setShowArchived(event.target.checked); setLimit(30) }} /> {t("Archivierte Einträge anzeigen")}</label>
     <div className="card-list">{entries.slice(0, limit).map(entry => <div className="manage-entry" key={entry.id}>
       <PlanCard entry={entry} />
-      <div><button onClick={() => { setDraft(rawEntries.get(entry.id) ?? entry); window.scrollTo(0, 0) }}>{t("Bearbeiten")}</button>{showArchived && <button onClick={() => update(current => ({ ...current, entries: current.entries.map(value => value.id === entry.id ? { ...value, archived: false } : value) }))}>{t("Wiederherstellen")}</button>}<button className="text-button danger" onClick={() => {
+      <div><button onClick={() => { setDraft(rawEntries.get(entry.id) ?? entry); document.getElementById('page-content')?.scrollTo(0, 0) }}>{t("Bearbeiten")}</button>{showArchived && <button onClick={() => update(current => ({ ...current, entries: current.entries.map(value => value.id === entry.id ? { ...value, archived: false } : value) }))}>{t("Wiederherstellen")}</button>}<button className="text-button danger" onClick={() => {
         if (confirm(t("Diesen Eintrag wirklich lokal löschen?"))) update(current => ({ ...current, entries: current.entries.filter(value => value.id !== entry.id) }))
       }}>{t("Löschen")}</button></div>
     </div>)}</div>

@@ -27,10 +27,19 @@ body {
     linear-gradient(#f7f4fc, #f8f7fb 43rem);
 }
 
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  flex: 1;
+  min-height: 0;
   overflow-x: clip;
   width: min(100%, 80rem);
   margin-inline: auto;
@@ -42,9 +51,9 @@ body {
   --bar-highlight: rgb(255 255 255 / 95%);
   --bar-edge: rgb(0 0 0 / 9%);
   --bar-shadow: rgb(0 0 0 / 12%);
-  position: sticky;
+  position: relative;
+  flex: none;
   z-index: 3;
-  top: max(.75rem, env(safe-area-inset-top));
   display: grid;
   width: fit-content;
   max-width: 100%;
@@ -147,10 +156,26 @@ body {
 }
 .search-modes button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-.content { width: 100%; max-width: 72rem; padding: clamp(1.75rem, 5vw, 3.75rem) 0 4rem; }
+.content {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 72rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.75rem, 5vw, 3.75rem) .3rem 2rem;
+  scroll-padding-top: 5rem;
+}
+.content > .option-scroll, .tool-panel > .option-scroll {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-radius: 1rem;
+}
 .app-copyright {
-  margin-top: auto;
-  padding: .75rem 0 1rem;
+  flex: none;
+  padding: .5rem 0;
   text-align: center;
   font-size: .875rem;
   color: var(--ink-secondary);
