@@ -1,4 +1,4 @@
-import { PanicSettings, usePanicMode } from './PanicMode'
+import { PanicScreen, PanicSettings, usePanicMode } from './PanicMode'
 import { GitHubSync } from './GitHubSync'
 import { SubjectAverage } from './SubjectAverage'
 import type { GradeSubject } from './subjectGrades'
@@ -155,7 +155,7 @@ export default function App() {
   const resolvedData = useMemo(() => resolveTeacherNames(data), [data])
   const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const props = { data: resolvedData, update, notice, setNotice }
-  if (panic.closed) return <div style={{position:"fixed", inset:0, background:"Canvas", zIndex:9999}} />
+  if (panic.closed) return <PanicScreen action={panic.controls.action} reopen={panic.reopen} />
   const logo = <img className="brand-mark" src={brandIcon} alt="" width="44" height="44" />
   return <GlassEnabled.Provider value={appearance.glass}><div className="app-shell">
     <header className="topbar">
