@@ -21,8 +21,8 @@ export function LiquidOptions<T extends string>({ label, options, selected, onSe
   // Keep the lens and its texture across renders while labels and order stay the same.
   const key = JSON.stringify(options)
   const items = useMemo(() => (JSON.parse(key) as [T,string][]).map(([tab,label])=>({tab,label})), [key])
-  return <div className="option-scroll"><LiquidNavigation items={items} selected={selected}
-    glass={glass} groupLabel={label} onSelect={onSelect}/></div>
+  return <LiquidNavigation items={items} selected={selected}
+    glass={glass} groupLabel={label} onSelect={onSelect}/>
 }
 
 export function LiquidNavigation<T extends string>({ items, selected, glass, icon, groupLabel, onSelect }: {

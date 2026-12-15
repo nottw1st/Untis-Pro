@@ -115,14 +115,10 @@
   .app-nav .nav-thumb { border: 1px solid Highlight; }
 }
 
-.option-scroll {
-  max-width:100%;
-  min-width:0;
-  overflow:clip;
-  padding:.65rem .45rem;
-  margin-block:.25rem .7rem;
-}
 .app-nav.option-rail {
+  margin:.75rem 0 1rem;
+  overflow:clip;
+  overflow-clip-margin:8px;
   display:flex;
   width:fit-content;
   max-width:100%;

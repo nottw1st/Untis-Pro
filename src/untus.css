@@ -170,12 +170,10 @@ body {
   padding: clamp(1.75rem, 5vw, 3.75rem) .3rem 2rem;
   scroll-padding-top: 5rem;
 }
-.content > .option-scroll, .tool-panel > .option-scroll {
+.content > .app-nav.option-rail, .tool-panel > .app-nav.option-rail {
   position: sticky;
-  top: 0;
+  top: .5rem;
   z-index: 2;
-  background: var(--surface);
-  border-radius: 1rem;
 }
 .app-copyright {
   flex: none;
