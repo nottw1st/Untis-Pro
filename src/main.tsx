@@ -26,9 +26,22 @@ registerSW({
   onRegisteredSW(_, registration) {
     if (!registration) return
     // Installed iPad apps often resume without navigating or checking for updates.
-    const check = () => {
-      if (!document.hidden && navigator.onLine) void registration.update().catch(() => {})
+    let checking = false
+    let lastCheck = -Infinity
+    const check = async () => {
+      if (document.hidden || !navigator.onLine || checking || performance.now() - lastCheck < 2000) return
+      checking = true
+      lastCheck = performance.now()
+      try {
+        await registration.update()
+      } catch {
+        // A failed network check leaves the installed offline version available.
+      } finally {
+        checking = false
+      }
     }
+    window.setInterval(check, 30_000)
+    window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
     window.addEventListener('online', check)
     window.addEventListener('pageshow', check)
