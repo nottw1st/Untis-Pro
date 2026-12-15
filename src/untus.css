@@ -114,7 +114,11 @@ body {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: .72rem;
-  border: 1px solid rgb(39 26 69 / 14%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  object-fit: cover;
+  object-position: center;
   box-shadow: 0 4px 10px rgb(54 31 105 / 21%);
 }
 .brand h1 { font-size: 1.13rem; font-weight: 720; letter-spacing: -.04em; }
@@ -278,7 +282,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 @media (max-width: 42rem) {
   .app-shell { padding-inline: .7rem; }
   .topbar { width: 100%; grid-template-columns: minmax(0, 1fr); gap: .45rem; border-radius: 1.85rem; }
-  .topbar .brand { justify-content: center; padding: .1rem 0 0; gap: .45rem; }
+  .topbar .brand { justify-content: center; padding: 0; gap: .45rem; }
   .brand::after { display: none; }
   .brand-mark { width: 1.65rem; height: 1.65rem; border-radius: .52rem; }
   .brand h1 { font-size: 1rem; }
@@ -417,7 +421,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   background: radial-gradient(ellipse 48rem 30rem at 5% 0%, #282046 0%, transparent 76%),
     radial-gradient(ellipse 34rem 28rem at 95% 4%, #202c43 0%, transparent 73%), #101019;
 }
-[data-theme="dark"] .brand-mark { border-color: #ad91de55; }
 [data-theme="dark"] .lesson-panel, [data-theme="dark"] .lesson-panel.next { background: linear-gradient(150deg, #2b243b, #1d192a 75%); border-color: var(--line); box-shadow: 0 10px 28px var(--glass-shadow); }
 [data-theme="dark"] .lesson-panel.next { background: linear-gradient(150deg, #262a3e, #1e1b2c 80%); }
 [data-theme="dark"] .today-clock { color: var(--violet-dark); background: #2b2540; border-color: var(--glass-rim); }
