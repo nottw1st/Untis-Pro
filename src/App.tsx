@@ -155,7 +155,7 @@ export default function App() {
   const resolvedData = useMemo(() => resolveTeacherNames(data), [data])
   const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const props = { data: resolvedData, update, notice, setNotice }
-  if (panic.closed) return <PanicScreen action={panic.controls.action} reopen={panic.reopen} />
+  if (panic.closed) return <PanicScreen action={panic.controls.action} />
   const logo = <img className="brand-mark" src={brandIcon} alt="" width="44" height="44" />
   return <GlassEnabled.Provider value={appearance.glass}><div className="app-shell">
     <header className="topbar">

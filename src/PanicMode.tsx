@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { both } from './language'
 
 const storageKey = 'untis-panic-controls'
@@ -57,8 +57,7 @@ export function usePanicMode() {
     setControls(next)
     localStorage.setItem(storageKey, JSON.stringify(next))
   }
-  const reopen = useCallback(() => setClosed(false), [])
-  return { controls, save, closed, close, reopen }
+  return { controls, save, closed, close }
 }
 
 export function PanicSettings({ controls, save }: { controls: Controls; save: (next: Controls) => void }) {
@@ -68,7 +67,7 @@ export function PanicSettings({ controls, save }: { controls: Controls; save: (n
   }
   return <section className="settings-card meta-card">
     <h3>{both('Panikmodus', 'Panic mode')}</h3>
-    <p>{both('Blendet die App sofort aus. Nach einem leeren Bildschirm kannst du sie neu laden. Die Taste ist beim Tippen in Eingabefeldern pausiert.', 'Hides the app immediately. Reload to return from a blank screen. The shortcut pauses while typing in input fields.')}</p>
+    <p>{both('Blendet die App sofort aus. Lade die Seite neu, um den leeren Bildschirm oder eine Update-Simulation zu verlassen. Die Taste ist beim Tippen in Eingabefeldern pausiert.', 'Hides the app immediately. Reload to exit the blank screen or an update simulation. The shortcut pauses while typing in input fields.')}</p>
     <label className="field">{both('Aktion beim Auslösen', 'When triggered')}
       <select value={controls.action} onChange={event => save({ ...controls, action: readAction(event.target.value) })}>
         <option value="blank">{both('Leerer Bildschirm', 'Blank screen')}</option>
@@ -91,7 +90,7 @@ export function PanicSettings({ controls, save }: { controls: Controls; save: (n
   </section>
 }
 
-export function PanicScreen({ action, reopen }: { action: Action; reopen: () => void }) {
+export function PanicScreen({ action }: { action: Action }) {
   const simulated = action === 'ipad' || action === 'mac' || action === 'windows'
   const [percent, setPercent] = useState(0)
   useEffect(() => {
@@ -102,10 +101,8 @@ export function PanicScreen({ action, reopen }: { action: Action; reopen: () => 
       setPercent(next)
       if (next === 100) window.clearInterval(timer)
     }, 1000)
-    const exit = (event: KeyboardEvent) => { if (event.key === 'Escape') reopen() }
-    window.addEventListener('keydown', exit)
-    return () => { window.clearInterval(timer); window.removeEventListener('keydown', exit) }
-  }, [simulated, reopen])
+    return () => window.clearInterval(timer)
+  }, [simulated])
   if (!simulated) return <div style={{position:'fixed', inset:0, background:'Canvas', zIndex:9999}} />
   return <section className={'update-screen ' + action}>
     <div className="update-status">
@@ -113,6 +110,5 @@ export function PanicScreen({ action, reopen }: { action: Action; reopen: () => 
       <p>{percent === 100 ? both('Update abgeschlossen', 'Update complete') : both('Update wird installiert', 'Installing update')} · {percent} %</p>
       <progress max={100} value={percent} aria-label={both('Fortschritt', 'Progress')}/>
     </div>
-    <button onClick={reopen}>{both('Simulation beenden', 'Exit simulation')}</button>
   </section>
 }

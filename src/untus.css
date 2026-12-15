@@ -464,4 +464,3 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .update-screen.mac .update-status { width:min(80vw,15rem); }
 .update-screen.windows { background:#064582; font-family:'Segoe UI',sans-serif; }
 .update-screen.windows strong { font-weight:400; }
-.update-screen > button { position:absolute; bottom:max(1rem,env(safe-area-inset-bottom)); background:transparent; color:white; border:1px solid #ffffff70; }
