@@ -68,13 +68,9 @@ npm run dev
 
 Öffne die Adresse, die Vite ausgibt. Mit `npm run build` erstellst du die Website in `dist/`. Mit `npm run preview` kannst du den Build lokal prüfen.
 
-### Eigene GitHub-Pages-Version veröffentlichen
-
-1. Den Quellcode mit der mitgelieferten Datei `.github/workflows/deploy.yml` auf den Branch `main` pushen.
-2. Im Repository **Settings → Pages → Build and deployment → Source → GitHub Actions** wählen.
-3. Unter **Actions → Deploy static site → Run workflow** den ersten Lauf anstoßen, falls der Push ihn bereits vor der Auswahl der Quelle ausgelöst hat. GitHub zeigt die fertige Adresse unter **Settings → Pages** an. Weitere Pushes auf `main` lösen den Build automatisch aus.
 
 Der Workflow liefert die Dateien für die lokale Texterkennung mit. Die App verwendet relative Pfade und funktioniert auch in einem Pages-Unterverzeichnis. Halte echte Pläne, Screenshots und Backups aus dem öffentlichen Repository und dem Pages-Build heraus. Der [Quellcode steht unter AGPL-3.0](LICENSE).
+
 
 ## Optional automatisch von GitHub aktualisieren
 
