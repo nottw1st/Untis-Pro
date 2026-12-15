@@ -28,6 +28,8 @@ body {
 }
 
 .app-shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   overflow-x: clip;
   width: min(100%, 80rem);
@@ -145,7 +147,14 @@ body {
 }
 .search-modes button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-.content { max-width: 72rem; padding: clamp(1.75rem, 5vw, 3.75rem) 0 4rem; }
+.content { width: 100%; max-width: 72rem; padding: clamp(1.75rem, 5vw, 3.75rem) 0 4rem; }
+.app-copyright {
+  margin-top: auto;
+  padding: .75rem 0 1rem;
+  text-align: center;
+  font-size: .8125rem;
+  color: var(--ink-secondary);
+}
 h2 { font-size: clamp(1.85rem, 4vw, 2.85rem); font-weight: 760; line-height: 1.06; letter-spacing: -.055em; }
 .eyebrow { color: var(--violet); font-size: .875rem; letter-spacing: 0; text-transform: none; margin-bottom: .85rem; }
 .muted { color: var(--ink-secondary); }

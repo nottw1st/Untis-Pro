@@ -178,6 +178,7 @@ export default function App() {
           settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} rawData={data} section={settingsTab} />}
       </>}
     <div hidden={tab !== 'settings' || settingsTab !== 'backup'}><GitHubSync update={update}/></div></main>
+    <footer className="app-copyright">© 2026 Friedrich Kemény</footer>
   </div></GlassEnabled.Provider>
 }
 
