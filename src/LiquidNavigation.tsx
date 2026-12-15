@@ -133,10 +133,8 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
     const button = target.closest('button')
     const segment = segments.current.find(item => buttons.current.get(item.tab) === button)
     if (!segment) return false
-    const scroller = groupLabel && nav.current?.parentElement
-    if (pointerId === null && scroller && scroller.scrollWidth > scroller.clientWidth && segment.tab !== selected) return false
-    const canPull = glass && !reduceMotion.current?.matches && segment.tab === selected
-    const railHeight = nav.current?.offsetHeight ?? segment.height
+    const canPull = glass && !reduceMotion.current?.matches && segment.tab === selected && !(groupLabel && pointerId === null)
+    const railHeight = groupLabel ? segment.height + 8 : nav.current?.offsetHeight ?? segment.height
     drag.current = { pointerId, x, y, segment, railHeight, moved: false, canPull }
     if (glass && !reduceMotion.current?.matches) {
       const [top, height] = stretchLens(segment.top, segment.height, 0, railHeight)
@@ -147,7 +145,7 @@ export function LiquidNavigation<T extends string>({ items, selected, glass, ico
   }
 
   function dragPosition(gesture: Drag<T>, clientX: number) {
-    const segmentsInOrder = segments.current
+    const segmentsInOrder = segments.current.filter(item => Math.abs(item.top - gesture.segment.top) < 1)
     const first = segmentsInOrder[0]
     const last = segmentsInOrder.at(-1)
     if (!first || !last) return { x: gesture.segment.left, target: gesture.segment }
