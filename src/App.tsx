@@ -1,3 +1,4 @@
+import { PanicSettings, usePanicMode } from './PanicMode'
 import { GitHubSync } from './GitHubSync'
 import { SubjectAverage } from './SubjectAverage'
 import type { GradeSubject } from './subjectGrades'
@@ -125,6 +126,7 @@ function EntryEditor({ entry, onChange, onDelete }: { entry: PlanEntry, onChange
 }
 
 export default function App() {
+  const panic = usePanicMode()
   const [data, setData] = useState<AppData>(()=>migrateCalendar(loadData()))
   const [lang,setLang]=useState(language)
   useEffect(()=>{document.documentElement.lang=lang},[lang])
@@ -153,9 +155,11 @@ export default function App() {
   const resolvedData = useMemo(() => resolveTeacherNames(data), [data])
   const rooms = useMemo(() => buildRoomDirectory(data.entries, data.roomAliases), [data.entries, data.roomAliases])
   const props = { data: resolvedData, update, notice, setNotice }
+  if (panic.closed) return <div style={{position:"fixed", inset:0, background:"Canvas", zIndex:9999}} />
+  const logo = <img className="brand-mark" src={brandIcon} alt="" width="44" height="44" />
   return <GlassEnabled.Provider value={appearance.glass}><div className="app-shell">
     <header className="topbar">
-      <div className="brand"><img className="brand-mark" src={brandIcon} alt="" width="44" height="44" /><h1>Untis <span>Pro</span></h1></div>
+      <div className="brand">{panic.controls.logo ? <button className="panic-logo" aria-label={both("Panikmodus auslösen", "Activate panic mode")} onClick={panic.close}>{logo}</button> : logo}<h1>Untis <span>Pro</span></h1></div>
       <LiquidNavigation items={tabs} selected={tab} glass={appearance.glass} icon={key => <AppIcon kind={key} />}
         onSelect={key => { if (key === 'room' && tab !== 'room') setRoomCheck(null); setTab(key) }} />
     </header>
@@ -174,7 +178,7 @@ export default function App() {
               <option value="de">Deutsch</option><option value="en">English</option>
             </select>
           </label>
-          <AppearanceSettings appearance={appearance} onChange={changeAppearance} /></> :
+          <AppearanceSettings appearance={appearance} onChange={changeAppearance} /><PanicSettings controls={panic.controls} save={panic.save}/></> :
           settingsTab === 'import' ? <Import {...props} /> : <Manage {...props} rawData={data} section={settingsTab} />}
       </>}
     <div hidden={tab !== 'settings' || settingsTab !== 'backup'}><GitHubSync update={update}/></div></main>
